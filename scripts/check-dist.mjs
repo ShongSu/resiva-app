@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+/**
+ * 构建产物检查（cicd-pipeline 第 2 节第 9a 步；NFR2.1、NFR6.2、FR20.2）。
+ * 在 `npm run build` 之后运行，检查 apps/web/dist：
+ * 1. `dist/index.html` 的 `<head>` 第一个子元素是生产 CSP 标签，脚本规则严格，没有内联脚本。
+ * 2. 从 `dist/sw.js` 读出预缓存清单：应被预缓存的每个文件都在清单里（排除 `sw.js` 和 `workbox-*.js`），
+ *    清单包含 `manifest.webmanifest`，清单里的每一项都存在、都是本站相对网址，没有跨域网址。
+ * 任一项不满足时列出全部问题并以非零状态退出。
+ */
+import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const DIST = join(ROOT, 'apps', 'web', 'dist');
+
+// 与 vite.config.ts 中 workbox.globPatterns 的扩展名一致。
+const PRECACHE_EXTENSIONS = ['js', 'css', 'html', 'woff2', 'svg', 'png', 'ico', 'webmanifest'];
+const NOT_PRECACHED = [/^sw\.js$/, /^workbox-[\w-]+\.js$/];
+
+// 生产 CSP 必须带的指令（security-design 1）。
+const REQUIRED_DIRECTIVES = {
+  'default-src': "'self'",
+  'script-src': "'self'",
+  'connect-src': "'self'",
+  'worker-src': "'self'",
+  'manifest-src': "'self'",
+  'object-src': "'none'",
+  'base-uri': "'self'",
+  'form-action': "'self'",
+};
+
+/** 按 POSIX 分隔符返回 dist 内的相对路径。 */
+function listFiles(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    return entry.isDirectory() ? listFiles(path) : [relative(DIST, path).split(sep).join('/')];
+  });
+}
+
+function readText(path, problems) {
+  if (!existsSync(path)) {
+    problems.push(`missing file: ${relative(ROOT, path)}`);
+    return null;
+  }
+  return readFileSync(path, 'utf8');
+}
+
+function parseCsp(content) {
+  return Object.fromEntries(
+    content
+      .split(';')
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .map((part) => {
+        const [name, ...values] = part.split(/\s+/);
+        return [name.toLowerCase(), values.join(' ')];
+      }),
+  );
+}
+
+/** `<head>` 之后、跳过空白和注释的第一个标签。 */
+function firstHeadElement(html) {
+  const head = /<head(\s[^>]*)?>/i.exec(html);
+  if (!head) return null;
+  const rest = html.slice(head.index + head[0].length).replace(/^(\s|<!--[\s\S]*?-->)+/, '');
+  const tag = /^<([a-z][\w-]*)([^>]*)>/i.exec(rest);
+  return tag ? { name: tag[1].toLowerCase(), attributes: tag[2] } : null;
+}
+
+function attribute(attributes, name) {
+  const match = new RegExp(`${name}\\s*=\\s*"([^"]*)"`, 'i').exec(attributes);
+  return match ? match[1] : null;
+}
+
+function checkIndexHtml(problems) {
+  const html = readText(join(DIST, 'index.html'), problems);
+  if (html === null) return;
+  const first = firstHeadElement(html);
+  const httpEquiv = first ? attribute(first.attributes, 'http-equiv') : null;
+  if (!first || first.name !== 'meta' || httpEquiv !== 'Content-Security-Policy') {
+    problems.push(
+      'index.html: the first child of <head> is not the Content-Security-Policy meta tag',
+    );
+    return;
+  }
+  const csp = parseCsp(attribute(first.attributes, 'content') ?? '');
+  for (const [name, value] of Object.entries(REQUIRED_DIRECTIVES)) {
+    if (csp[name] !== value) {
+      problems.push(`index.html: CSP ${name} is "${csp[name] ?? ''}", expected "${value}"`);
+    }
+  }
+  if (/ws:|localhost|127\.0\.0\.1/.test(Object.values(csp).join(' '))) {
+    problems.push('index.html: CSP still contains development sources');
+  }
+  for (const script of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (!/\ssrc\s*=/.test(script[1]) || script[2].trim() !== '') {
+      problems.push('index.html: inline <script> found (script-src forbids it)');
+    }
+  }
+  for (const url of html.matchAll(/\s(?:src|href)\s*=\s*"([^"]+)"/gi)) {
+    if (isCrossOrigin(url[1])) problems.push(`index.html: cross-origin URL ${url[1]}`);
+  }
+}
+
+function isCrossOrigin(url) {
+  return /^[a-z][a-z\d+.-]*:/i.test(url) || url.startsWith('//');
+}
+
+/** 从 sw.js 中读出 precacheAndRoute 的清单。 */
+function readPrecacheManifest(problems) {
+  const sw = readText(join(DIST, 'sw.js'), problems);
+  if (sw === null) return null;
+  const call = /precacheAndRoute\(\s*\[([\s\S]*?)\]\s*,/.exec(sw);
+  if (!call) {
+    problems.push('sw.js: precacheAndRoute manifest not found');
+    return null;
+  }
+  const entries = [...call[1].matchAll(/url\s*:\s*"([^"]*)"\s*,\s*revision\s*:\s*(null|"[^"]*")/g)];
+  if (entries.length === 0) problems.push('sw.js: precache manifest is empty');
+  return entries.map((entry) => ({ url: entry[1], revision: entry[2] }));
+}
+
+function shouldBePrecached(file) {
+  const name = file.split('/').pop() ?? file;
+  const extension = name.split('.').pop() ?? '';
+  return (
+    PRECACHE_EXTENSIONS.includes(extension) && !NOT_PRECACHED.some((pattern) => pattern.test(file))
+  );
+}
+
+function checkPrecache(problems) {
+  const manifest = readPrecacheManifest(problems);
+  if (manifest === null) return;
+  const revisions = new Map();
+  for (const { url, revision } of manifest) {
+    if (isCrossOrigin(url)) {
+      problems.push(`sw.js: cross-origin URL in precache manifest: ${url}`);
+      continue;
+    }
+    const file = url.replace(/^\//, '').split(/[?#]/)[0];
+    if (!existsSync(join(DIST, file)))
+      problems.push(`sw.js: precached file does not exist: ${url}`);
+    if (revisions.has(file) && revisions.get(file) !== revision) {
+      problems.push(`sw.js: ${url} appears twice with different revisions`);
+    }
+    revisions.set(file, revision);
+  }
+  if (!revisions.has('manifest.webmanifest')) {
+    problems.push('sw.js: precache manifest does not include manifest.webmanifest');
+  }
+  for (const file of listFiles(DIST).filter(shouldBePrecached)) {
+    if (!revisions.has(file)) problems.push(`sw.js: ${file} is not in the precache manifest`);
+  }
+  return revisions.size;
+}
+
+function main() {
+  const problems = [];
+  if (!existsSync(DIST)) {
+    console.error('check:dist: apps/web/dist not found. Run `npm run build` first.');
+    process.exit(1);
+  }
+  checkIndexHtml(problems);
+  const precached = checkPrecache(problems);
+  if (problems.length > 0) {
+    console.error(`check:dist failed (${problems.length} problem(s)):`);
+    for (const problem of problems) console.error(`  - ${problem}`);
+    process.exit(1);
+  }
+  process.stdout.write(
+    `check:dist passed: CSP meta is the first <head> child; ${precached} files precached, none cross-origin.\n`,
+  );
+}
+
+main();

@@ -1,0 +1,70 @@
+import type { Dexie, Transaction } from 'dexie';
+
+/**
+ * 数据格式升级框架（契约 C7、performance-design 6）。
+ * Dexie 版本号即数据格式版本；Household 和 LocalSettings 的 schemaVersion 写入时与它一致。
+ * U1 只有版本 1；U2 加版本 2。以后的单元每加一个版本，就在 MIGRATIONS 中加一项，
+ * 并为 upgrade 写测试。Dexie 把所有升级放在同一个 versionchange 事务里，
+ * 任何一步抛错，整个升级回滚，原有数据不变。
+ */
+
+export const DATABASE_NAME = 'resiva';
+
+export const STORES_V1 = {
+  households: 'id',
+  people: 'id, householdId',
+  statusPeriods: 'id, profileId',
+  coveragePeriods: 'id, profileId',
+  trips: 'id',
+  tripParticipations: 'id, tripId, profileId',
+  settings: 'id',
+} as const;
+
+export interface Migration {
+  /** 升级后的版本号，必须大于 1 且严格递增。 */
+  readonly version: number;
+  /** 这一版的表和索引变化；null 表示删除表。 */
+  readonly stores: Record<string, string | null>;
+  readonly upgrade?: (transaction: Transaction) => Promise<void> | void;
+}
+
+/**
+ * 版本 2（U2）：新建例外、排除期、证件三张表，每张都有 profileId 索引。
+ * upgrade 只把 households 和 settings 记录的 schemaVersion 改为 2，不动其他数据。
+ */
+export const MIGRATION_V2: Migration = {
+  version: 2,
+  stores: {
+    ruleExceptions: 'id, profileId',
+    exclusionPeriods: 'id, profileId',
+    documents: 'id, profileId',
+  },
+  async upgrade(transaction) {
+    await transaction.table('households').toCollection().modify({ schemaVersion: 2 });
+    await transaction.table('settings').toCollection().modify({ schemaVersion: 2 });
+  },
+};
+
+export const MIGRATIONS: ReadonlyArray<Migration> = [MIGRATION_V2];
+
+export function latestSchemaVersion(migrations: ReadonlyArray<Migration> = MIGRATIONS): number {
+  return migrations.reduce((latest, migration) => Math.max(latest, migration.version), 1);
+}
+
+export const SCHEMA_VERSION = latestSchemaVersion();
+
+/** 按版本依次登记表结构和升级步骤。 */
+export function applySchema(db: Dexie, migrations: ReadonlyArray<Migration> = MIGRATIONS): void {
+  db.version(1).stores(STORES_V1);
+  let previous = 1;
+  for (const migration of migrations) {
+    if (!Number.isInteger(migration.version) || migration.version <= previous) {
+      throw new RangeError(`INVALID_MIGRATION_VERSION: ${migration.version}`);
+    }
+    const version = db.version(migration.version).stores(migration.stores);
+    if (migration.upgrade) {
+      version.upgrade(migration.upgrade);
+    }
+    previous = migration.version;
+  }
+}

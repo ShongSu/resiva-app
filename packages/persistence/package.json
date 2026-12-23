@@ -1,0 +1,17 @@
+{
+  "name": "@resiva/persistence",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@resiva/domain": "*",
+    "dexie": "^4.4.7",
+    "zod": "^4.6.7"
+  }
+}

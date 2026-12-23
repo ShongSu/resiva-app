@@ -1,0 +1,186 @@
+/// <reference types="node" />
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { ESLint } from 'eslint';
+import { describe, expect, it } from 'vitest';
+import * as domain from '@resiva/domain';
+
+/**
+ * ESLint 自检（基础设施设计审阅）：违规代码必须被报告；限制的导入名必须是真实导出，
+ * 且和契约文档里的名字一致；引擎调用点只在 CalculationProvider.tsx。
+ */
+// 根目录的 vitest.config.ts 决定了测试从仓库根目录运行（jsdom 环境下 import.meta.url 不是 file 地址）。
+const ROOT = process.cwd();
+const WEB_SRC = join(ROOT, 'apps', 'web', 'src');
+const ENGINE_NAMES = ['evaluatePrResidency', 'evaluateCitizenshipResidency'] as const;
+const SLOW = 60_000;
+
+const eslint = new ESLint({ cwd: ROOT });
+
+async function lint(code: string, relativePath: string) {
+  const [result] = await eslint.lintText(code, { filePath: join(ROOT, relativePath) });
+  return result?.messages ?? [];
+}
+
+const FEATURE_FILE = 'apps/web/src/features/overview/Violation.tsx';
+
+describe('ESLint self-checks for apps/web/src', () => {
+  it('reports a direct new Date() read', { timeout: SLOW }, async () => {
+    const messages = await lint('export const now = new Date();\n', FEATURE_FILE);
+    expect(messages.some((m) => m.ruleId === 'no-restricted-syntax')).toBe(true);
+    expect(messages.map((m) => m.message).join(' ')).toContain('new Date()');
+  });
+
+  it('reports Date.now()', { timeout: SLOW }, async () => {
+    const messages = await lint('export const now = Date.now();\n', FEATURE_FILE);
+    expect(messages.map((m) => m.message).join(' ')).toContain('Date.now()');
+  });
+
+  it('still allows new Date(value) with an argument', { timeout: SLOW }, async () => {
+    const messages = await lint('export const d = new Date(2026, 11, 22);\n', FEATURE_FILE);
+    expect(messages).toEqual([]);
+  });
+
+  it('reports importing evaluatePrResidency by name', { timeout: SLOW }, async () => {
+    const messages = await lint(
+      "import { evaluatePrResidency } from '@resiva/domain';\nexport const f = evaluatePrResidency;\n",
+      FEATURE_FILE,
+    );
+    expect(messages.some((m) => m.ruleId === 'no-restricted-imports')).toBe(true);
+  });
+
+  it('reports importing evaluateCitizenshipResidency by name', { timeout: SLOW }, async () => {
+    const messages = await lint(
+      "import { evaluateCitizenshipResidency } from '@resiva/domain';\nexport const f = evaluateCitizenshipResidency;\n",
+      FEATURE_FILE,
+    );
+    expect(messages.some((m) => m.ruleId === 'no-restricted-imports')).toBe(true);
+  });
+
+  it('reports a namespace import of the domain package', { timeout: SLOW }, async () => {
+    const messages = await lint(
+      "import * as domain from '@resiva/domain';\nexport const f = domain.evaluatePrResidency;\n",
+      FEATURE_FILE,
+    );
+    expect(messages.some((m) => m.ruleId === 'no-restricted-imports')).toBe(true);
+  });
+
+  it('allows other imports from the domain package', { timeout: SLOW }, async () => {
+    const messages = await lint(
+      "import { addDays } from '@resiva/domain';\nexport const f = addDays;\n",
+      FEATURE_FILE,
+    );
+    expect(messages).toEqual([]);
+  });
+
+  it('reports dangerouslySetInnerHTML', { timeout: SLOW }, async () => {
+    const messages = await lint(
+      "export const View = () => <div dangerouslySetInnerHTML={{ __html: 'x' }} />;\n",
+      FEATURE_FILE,
+    );
+    expect(messages.map((m) => m.message).join(' ')).toContain('dangerouslySetInnerHTML');
+  });
+
+  it('reports dexie imports in apps/web/src', { timeout: SLOW }, async () => {
+    const messages = await lint(
+      "import Dexie from 'dexie';\nexport const d = Dexie;\n",
+      FEATURE_FILE,
+    );
+    expect(messages.some((m) => m.ruleId === 'no-restricted-imports')).toBe(true);
+  });
+
+  it(
+    'lets CalculationProvider.tsx import the engine but keeps the clock ban there',
+    { timeout: SLOW },
+    async () => {
+      const path = 'apps/web/src/app/CalculationProvider.tsx';
+      const allowed = await lint(
+        "import { evaluatePrResidency } from '@resiva/domain';\nexport const f = evaluatePrResidency;\n",
+        path,
+      );
+      expect(allowed).toEqual([]);
+      const clock = await lint('export const now = Date.now();\n', path);
+      expect(clock.map((m) => m.message).join(' ')).toContain('Date.now()');
+    },
+  );
+
+  it(
+    'lets test files read the clock and import the engine, but not use dexie',
+    { timeout: SLOW },
+    async () => {
+      const path = 'apps/web/src/app/Example.test.tsx';
+      expect(
+        await lint(
+          "import { evaluatePrResidency } from '@resiva/domain';\nexport const f = [evaluatePrResidency, new Date()];\n",
+          path,
+        ),
+      ).toEqual([]);
+      const dexie = await lint("import Dexie from 'dexie';\nexport const d = Dexie;\n", path);
+      expect(dexie.some((m) => m.ruleId === 'no-restricted-imports')).toBe(true);
+    },
+  );
+
+  it('lets lib/today.ts read the clock', { timeout: SLOW }, async () => {
+    expect(await lint('export const now = new Date();\n', 'apps/web/src/lib/today.ts')).toEqual([]);
+  });
+});
+
+describe('restricted engine names', () => {
+  it(
+    'are real exports of @resiva/domain and match the contract summary',
+    { timeout: SLOW },
+    async () => {
+      const config = (await eslint.calculateConfigForFile(join(ROOT, FEATURE_FILE))) as unknown as {
+        rules: Record<string, [string, { paths?: Array<{ importNames?: string[] }> }]>;
+      };
+      const restricted = config.rules['no-restricted-imports']?.[1].paths?.[0]?.importNames ?? [];
+      expect([...restricted].sort()).toEqual([...ENGINE_NAMES].sort());
+
+      const contract = readFileSync(
+        join(
+          ROOT,
+          'aidlc/spaces/default/intents/261221-resiva-mvp/inception/contract-design/contract-summary.md',
+        ),
+        'utf8',
+      );
+      const exports = domain as unknown as Record<string, unknown>;
+      for (const name of restricted) {
+        expect(typeof exports[name], name).toBe('function');
+        expect(contract, name).toContain(`export function ${name}(`);
+      }
+    },
+  );
+});
+
+function sourceFiles(dir: string): string[] {
+  const found: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'test') continue;
+      found.push(...sourceFiles(full));
+    } else if (/\.(ts|tsx)$/.test(entry.name) && !/\.test\.(ts|tsx)$/.test(entry.name)) {
+      found.push(full);
+    }
+  }
+  return found;
+}
+
+describe('engine call sites', () => {
+  it('exist only in app/CalculationProvider.tsx (test files excluded)', () => {
+    const offenders: string[] = [];
+    const callers: string[] = [];
+    for (const file of sourceFiles(WEB_SRC)) {
+      const text = readFileSync(file, 'utf8');
+      const name = relative(WEB_SRC, file).split(sep).join('/');
+      for (const engine of ENGINE_NAMES) {
+        if (new RegExp(`\\b${engine}\\s*\\(`).test(text)) {
+          callers.push(name);
+          if (name !== 'app/CalculationProvider.tsx') offenders.push(`${name}: ${engine}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+    expect(new Set(callers)).toEqual(new Set(['app/CalculationProvider.tsx']));
+  });
+});

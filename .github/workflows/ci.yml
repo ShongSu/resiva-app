@@ -1,0 +1,86 @@
+# 推送检查（infrastructure-design/cicd-pipeline.md 第 2 节）。
+# 推送到 main 后运行，也可以手动触发。每次推送各自完整运行，不设并发组（代码生成计划"审阅留下的做法"）。
+# 只用 GitHub 自动提供的只读 GITHUB_TOKEN，不需要任何密钥（security-design 7a）。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+    steps:
+      # 1. 取代码
+      - name: Checkout
+        uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+
+      # 2. 安装 Node（读 .nvmrc，Node 22），开启 npm 缓存
+      - name: Set up Node.js
+        uses: actions/setup-node@v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # 3. 安装依赖（lockfile 与 package.json 不一致时失败）
+      - name: Install dependencies
+        run: npm ci
+
+      # 4. 格式检查
+      - name: Format check
+        run: npm run format:check
+
+      # 5. 代码检查（含边界规则和禁用规则）
+      - name: Lint
+        run: npm run lint
+
+      # 6. 类型检查（严格模式）
+      - name: Type check
+        run: npm run typecheck
+
+      # 7. 单元、规则和组件测试，行覆盖率不低于 80%
+      - name: Unit, rule and component tests with coverage
+        run: npm run test:coverage
+
+      # 8. 漏洞检查：生产依赖有高危或严重漏洞时失败（例外见 docs/security/audit-exceptions.json）
+      - name: Audit production dependencies
+        run: npm run audit:check
+
+      # 8. 包含开发依赖的漏洞检查，只提示不失败
+      - name: Audit all dependencies (advisory)
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      # 9. 生产构建（生产 CSP）
+      - name: Build
+        run: npm run build
+
+      # 9a. 构建产物检查：CSP 标签和预缓存清单
+      - name: Check build output
+        run: npm run check:dist
+
+      # 10. 端到端测试（只跑 Chromium 两种视口），在第 9 步的构建产物上运行
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: npm run test:e2e -- --project=chromium-mobile --project=chromium-desktop
+
+      # 11. 端到端失败时上传测试报告，保留 7 天
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

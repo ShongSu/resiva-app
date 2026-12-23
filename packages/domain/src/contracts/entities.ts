@@ -1,0 +1,195 @@
+import { z } from 'zod';
+import { DateTimeSchema, IdSchema, IsoDateSchema } from './common';
+
+/**
+ * 实体结构，字段按 inception/domain-design/components.md。
+ * U2 以后才用到的字段现在定义为可选，保证数据格式从第一版起一致（代码生成计划 Step 5）。
+ * 从 IndexedDB 读出时用同一套结构再校验（security-design 3）。
+ */
+
+export const COUNTRY_CODES = ['CA'] as const;
+export const CountryCodeSchema = z.enum(COUNTRY_CODES);
+export type CountryCode = z.infer<typeof CountryCodeSchema>;
+
+export const STATUS_TYPES = [
+  'permanent-resident',
+  'temporary-visitor',
+  'temporary-student',
+  'temporary-worker',
+  'protected-person',
+] as const;
+export const StatusTypeSchema = z.enum(STATUS_TYPES);
+export type StatusType = z.infer<typeof StatusTypeSchema>;
+
+export const LANGUAGES = ['en-CA', 'zh-Hans'] as const;
+export const LanguageSchema = z.enum(LANGUAGES);
+export type Language = z.infer<typeof LanguageSchema>;
+
+export const THEMES = ['system', 'light', 'dark'] as const;
+export const ThemeSchema = z.enum(THEMES);
+export type Theme = z.infer<typeof ThemeSchema>;
+
+const NotesSchema = z.string().max(2000);
+
+export const HouseholdSchema = z.object({
+  id: IdSchema,
+  displayName: z.string().max(80),
+  schemaVersion: z.number().int().min(1),
+  createdAt: DateTimeSchema,
+  updatedAt: DateTimeSchema,
+});
+export type Household = z.infer<typeof HouseholdSchema>;
+
+export const PersonProfileSchema = z.object({
+  id: IdSchema,
+  householdId: IdSchema,
+  nickname: z.string().min(1),
+  homeCountry: CountryCodeSchema,
+  trackingStartDate: IsoDateSchema,
+  birthDate: IsoDateSchema.optional(),
+  displayColor: z.string().max(32).optional(),
+  nationality: z.string().max(80).optional(),
+  notes: NotesSchema.optional(),
+  archived: z.boolean(),
+  createdAt: DateTimeSchema,
+  updatedAt: DateTimeSchema,
+});
+export type PersonProfile = z.infer<typeof PersonProfileSchema>;
+
+export const CERTAINTIES = ['confirmed', 'estimated'] as const;
+export const CertaintySchema = z.enum(CERTAINTIES);
+export type Certainty = z.infer<typeof CertaintySchema>;
+
+/** 备注、证据备注的长度上限（functional-spec 第 2 节）。 */
+export const SHORT_NOTE_MAX_LENGTH = 500;
+export const DOCUMENT_NICKNAME_MAX_LENGTH = 40;
+
+export const StatusPeriodSchema = z.object({
+  id: IdSchema,
+  profileId: IdSchema,
+  country: CountryCodeSchema,
+  statusType: StatusTypeSchema,
+  startDate: IsoDateSchema,
+  endDate: IsoDateSchema.nullable(),
+  certainty: CertaintySchema.optional(),
+  notes: z.string().max(SHORT_NOTE_MAX_LENGTH).optional(),
+});
+export type StatusPeriod = z.infer<typeof StatusPeriodSchema>;
+
+export const PR_RULE_EXCEPTION_RULE_ID = 'CA_PR_RESIDENCY';
+export const CITIZENSHIP_RULE_ID = 'CA_CITIZENSHIP_PRESENCE';
+
+export const EXCEPTION_CATEGORIES = [
+  'accompanying-citizen',
+  'full-time-canadian-business',
+  'accompanying-pr-employee',
+] as const;
+export const ExceptionCategorySchema = z.enum(EXCEPTION_CATEGORIES);
+export type ExceptionCategory = z.infer<typeof ExceptionCategorySchema>;
+
+export const EXCLUSION_TYPES = ['incarceration', 'parole', 'probation', 'other'] as const;
+export const ExclusionTypeSchema = z.enum(EXCLUSION_TYPES);
+export type ExclusionType = z.infer<typeof ExclusionTypeSchema>;
+
+export const DOCUMENT_TYPES = ['pr-card', 'passport', 'other'] as const;
+export const DocumentTypeSchema = z.enum(DOCUMENT_TYPES);
+export type DocumentType = z.infer<typeof DocumentTypeSchema>;
+
+export const RuleExceptionSchema = z.object({
+  id: IdSchema,
+  profileId: IdSchema,
+  ruleId: z.literal(PR_RULE_EXCEPTION_RULE_ID),
+  category: ExceptionCategorySchema,
+  startDate: IsoDateSchema,
+  endDate: IsoDateSchema.nullable(),
+  reviewState: z.literal('unverified'),
+  evidenceNote: z.string().max(SHORT_NOTE_MAX_LENGTH).optional(),
+});
+export type RuleException = z.infer<typeof RuleExceptionSchema>;
+
+export const ExclusionPeriodSchema = z.object({
+  id: IdSchema,
+  profileId: IdSchema,
+  ruleId: z.literal(CITIZENSHIP_RULE_ID),
+  exclusionType: ExclusionTypeSchema,
+  startDate: IsoDateSchema,
+  endDate: IsoDateSchema.nullable(),
+  reviewState: z.literal('unverified'),
+  notes: z.string().max(SHORT_NOTE_MAX_LENGTH).optional(),
+});
+export type ExclusionPeriod = z.infer<typeof ExclusionPeriodSchema>;
+
+export const DocumentMetadataSchema = z.object({
+  id: IdSchema,
+  profileId: IdSchema,
+  documentType: DocumentTypeSchema,
+  expiryDate: IsoDateSchema,
+  nickname: z.string().max(200).optional(),
+});
+export type DocumentMetadata = z.infer<typeof DocumentMetadataSchema>;
+
+export const CoveragePeriodSchema = z.object({
+  id: IdSchema,
+  profileId: IdSchema,
+  startDate: IsoDateSchema,
+  endDate: IsoDateSchema.nullable(),
+  initialLocation: CountryCodeSchema,
+  completenessAttested: z.boolean(),
+  notes: NotesSchema.optional(),
+});
+export type CoveragePeriod = z.infer<typeof CoveragePeriodSchema>;
+
+export const TripSchema = z.object({
+  id: IdSchema,
+  purpose: z.string().max(200).optional(),
+  destinations: z.array(z.string().max(120)).optional(),
+  notes: NotesSchema.optional(),
+  createdAt: DateTimeSchema,
+  updatedAt: DateTimeSchema,
+});
+export type Trip = z.infer<typeof TripSchema>;
+
+export const TripParticipationSchema = z.object({
+  id: IdSchema,
+  tripId: IdSchema,
+  profileId: IdSchema,
+  departureDate: IsoDateSchema,
+  returnDate: IsoDateSchema.nullable(),
+  ongoing: z.boolean(),
+  source: z.string().max(32).optional(),
+  confidence: z.string().max(32).optional(),
+});
+export type TripParticipation = z.infer<typeof TripParticipationSchema>;
+
+export const LOCAL_SETTINGS_ID = 'local';
+
+export const LocalSettingsSchema = z.object({
+  id: z.literal(LOCAL_SETTINGS_ID),
+  language: LanguageSchema,
+  theme: ThemeSchema,
+  citizenshipSafetyMarginDays: z.number().int().min(0).max(365),
+  /** U4：证件到期提醒范围（天）；读出时缺省按 180。 */
+  documentReminderDays: z.union([z.literal(90), z.literal(180), z.literal(365)]).optional(),
+  backupReminderEnabled: z.boolean(),
+  backupReminderFrequencyDays: z.number().int().min(1).optional(),
+  lastBackupAt: DateTimeSchema.nullable(),
+  onboardingCompleted: z.boolean(),
+  schemaVersion: z.number().int().min(1),
+});
+export type LocalSettings = z.infer<typeof LocalSettingsSchema>;
+
+/** C5 update 可以修改的字段（id 和 schemaVersion 由存储层维护）。 */
+export const LocalSettingsInputSchema = LocalSettingsSchema.omit({ id: true, schemaVersion: true });
+export type LocalSettingsInput = z.infer<typeof LocalSettingsInputSchema>;
+
+export const LocalSettingsPatchSchema = LocalSettingsInputSchema.partial().strict();
+
+export interface TripWithParticipations {
+  readonly trip: Trip;
+  readonly participations: ReadonlyArray<TripParticipation>;
+}
+
+/** listTrips 的一项：一次出行带它的全部参与记录，以及满足过滤条件的那些参与记录的 id（U3）。 */
+export interface TripListItem extends TripWithParticipations {
+  readonly matchedParticipationIds: ReadonlyArray<string>;
+}
