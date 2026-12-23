@@ -58,11 +58,21 @@
 <!-- Format: - NEVER [behavior] (affirmed [date]) -->
 <!-- Example: - NEVER throw exceptions across service layer boundaries (affirmed 2026-05-17) -->
 
+- NEVER 在本项目中使用公司 GitHub 账号（dibts3.ghe.com / pengyu.chen） (affirmed 2026-12-22)
+
+- NEVER 使用 `gh` 命令行操作本项目（它登录的是公司账号） (affirmed 2026-12-22)
+
+- NEVER 引入付费服务、统计、追踪或外部脚本，除非产品负责人明确批准 (affirmed 2026-12-22)
+
+- NEVER 在仓库或测试数据里放真实个人数据 (affirmed 2026-12-22)
+
 ## Mandated
 
 <!-- Populated by practices-discovery affirmation gate. -->
 <!-- Format: - ALWAYS [behavior] (affirmed [date]) -->
 <!-- Example: - ALWAYS use Result<T,E> for fallible operations in service layer (affirmed 2026-05-17) -->
+
+- ALWAYS 本项目的代码托管、提交、推送和 CI 只使用个人 GitHub 账号 Shongsu（与 ./escape-ottawa 项目相同），仓库本地身份为 Shongsu <chinhouu1992@gmail.com>，SSH 密钥为 ~/.ssh/id_ed25519_personal (affirmed 2026-12-22)
 
 ## Corrections
 

@@ -1,0 +1,33 @@
+{
+  "stage": "nfr-design",
+  "unit": "u4-citizenship-results",
+  "upstream_ids": ["NFR6.14", "NFR6.15", "NFR6.16", "NFR6.17", "NFR5.4", "NFR7.4", "NFR6.9", "NFR6.10", "NFR6.13", "NFR5.2", "NFR8.6", "NFR11.5", "NFR3.7", "NFR8.7", "NFR13.4", "NFR2.13", "NFR2.14", "NFR12.6", "NFR1.5", "NFR2.15", "NFR4.4", "NFR9.2", "NFR9.3", "NFR10.5", "NFR11.6", "NFR14.4"],
+  "coverage": [
+    { "id": "NFR6.14", "status": "OK", "target": "performance-design.md 1 单遍扫描和 20 人规模测试" },
+    { "id": "NFR6.15", "status": "OK", "target": "performance-design.md 2 快照缓存、结果缓存和 useToday" },
+    { "id": "NFR6.16", "status": "OK", "target": "performance-design.md 3 展开后才挂载、只渲染前 10 条" },
+    { "id": "NFR6.17", "status": "OK", "target": "performance-design.md 4 listDocumentsForProfiles 批量读取" },
+    { "id": "NFR5.4", "status": "OK", "target": "performance-design.md 5 360 px 布局和端到端断言" },
+    { "id": "NFR7.4", "status": "OK", "target": "performance-design.md 5 buildFamily(20) 夹具和测试" },
+    { "id": "NFR6.9", "status": "N/A", "target": "出行页首屏性能属于 U3，数值实测已列入 U8 的负责清单" },
+    { "id": "NFR6.10", "status": "N/A", "target": "出行列表筛选和搜索属于 U3，数值实测已列入 U8 的负责清单" },
+    { "id": "NFR6.13", "status": "Deferred", "target": "u8-release" },
+    { "id": "NFR5.2", "status": "Deferred", "target": "u8-release" },
+    { "id": "NFR8.6", "status": "OK", "target": "security-design.md 1 days-count 和 panel-days 标记、词语检查" },
+    { "id": "NFR11.5", "status": "OK", "target": "security-design.md 1 文案词语检查测试" },
+    { "id": "NFR3.7", "status": "OK", "target": "security-design.md 2 结果不落盘的测试" },
+    { "id": "NFR8.7", "status": "OK", "target": "security-design.md 3 纯函数、冻结快照和打乱顺序的测试" },
+    { "id": "NFR13.4", "status": "OK", "target": "performance-design.md 2 和第 7 节 useToday、ESLint 限制和唯一调用点" },
+    { "id": "NFR2.13", "status": "OK", "target": "security-design.md 4 normalizeSettingsRow 和严格写入" },
+    { "id": "NFR2.14", "status": "OK", "target": "security-design.md 6 isOfficialUrl 和链接测试" },
+    { "id": "NFR12.6", "status": "OK", "target": "security-design.md 7 只用 logErrorCode 的测试" },
+    { "id": "NFR1.5", "status": "OK", "target": "security-design.md 8 内置规则定义和网络检查" },
+    { "id": "NFR2.15", "status": "OK", "target": "security-design.md 5 parseCalculationDate" },
+    { "id": "NFR4.4", "status": "OK", "target": "performance-design.md 8 无障碍设计" },
+    { "id": "NFR9.2", "status": "OK", "target": "performance-design.md 10 兼容性" },
+    { "id": "NFR9.3", "status": "OK", "target": "performance-design.md 10 规则定义随应用打包" },
+    { "id": "NFR10.5", "status": "OK", "target": "performance-design.md 7 规则判断全部在 packages/domain" },
+    { "id": "NFR11.6", "status": "OK", "target": "performance-design.md 9 数字和日期显示" },
+    { "id": "NFR14.4", "status": "OK", "target": "performance-design.md 7 测试和门槛" }
+  ]
+}

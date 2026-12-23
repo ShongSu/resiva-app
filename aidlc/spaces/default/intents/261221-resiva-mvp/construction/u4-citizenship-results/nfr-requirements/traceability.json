@@ -1,0 +1,21 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u4-citizenship-results",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12", "NFR13", "NFR14"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.5" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.13, NFR2.14, NFR2.15" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.7；备份加密等其余部分由 U6 负责" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.4" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.4" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.14, NFR6.15, NFR6.16, NFR6.17；精确数值实测在 U8（已写入 unit-of-work.md 的 U8 负责清单）" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.4；上游要求的分页或虚拟滚动沿用 NFR6.13，由 U8 实测后决定（已写入 unit-of-work.md 的 U8 负责清单）" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.6, NFR8.7" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.2, NFR9.3；构建目标和浏览器范围沿用 U1 的 NFR9.1" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.5" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.5, NFR11.6" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.6" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.4；引擎纯函数和 knownThrough 见 NFR8.7" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.4；计算层 95% 门槛沿用 U3 已配置的 vitest 门槛" }
+  ]
+}

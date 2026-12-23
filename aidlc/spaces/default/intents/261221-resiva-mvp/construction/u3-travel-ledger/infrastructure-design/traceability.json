@@ -1,0 +1,28 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u3-travel-ledger",
+  "upstream_ids": ["NFR5.3", "NFR6.9", "NFR6.13", "NFR7.3", "NFR4.3", "NFR10.4", "NFR11.3", "NFR11.4", "NFR13.3", "NFR14.3", "NFR6.10", "NFR8.5", "NFR6.11", "NFR6.12", "NFR1.4", "NFR2.10", "NFR2.12", "NFR3.6", "NFR8.4", "NFR12.5", "NFR2.11"],
+  "coverage": [
+    { "id": "NFR5.3", "status": "OK", "target": "cicd-pipeline.md 第 2 节端到端 360 px 和 1280 px 的触摸目标断言" },
+    { "id": "NFR6.9", "status": "Deferred", "target": "u8-release" },
+    { "id": "NFR6.13", "status": "Deferred", "target": "u8-release" },
+    { "id": "NFR7.3", "status": "OK", "target": "cicd-pipeline.md 第 2 节 10 人和 1,000 次出行的规模测试" },
+    { "id": "NFR4.3", "status": "OK", "target": "cicd-pipeline.md 第 2 节端到端 axe 扫描" },
+    { "id": "NFR10.4", "status": "OK", "target": "cicd-pipeline.md 第 1 节沿用 CI lint 边界规则（已补上这条说明）" },
+    { "id": "NFR11.3", "status": "OK", "target": "cicd-pipeline.md 第 2 节文案测试" },
+    { "id": "NFR11.4", "status": "OK", "target": "cicd-pipeline.md 第 2 节每个国家代码的名称解析测试" },
+    { "id": "NFR13.3", "status": "OK", "target": "infrastructure-specification.md 代码侧的配置改动（eslint.config.js）" },
+    { "id": "NFR14.3", "status": "OK", "target": "infrastructure-specification.md 代码侧的配置改动（vitest.config.ts）；monitoring-design.md" },
+    { "id": "NFR6.10", "status": "OK", "target": "infrastructure-specification.md IndexedDB 索引和批量取数；monitoring-design.md 批量取数结构测试" },
+    { "id": "NFR8.5", "status": "N/A", "target": "预览与实际一致由应用内的共用函数保证，不需要基础设施" },
+    { "id": "NFR6.11", "status": "N/A", "target": "通知和缓存在应用内，不需要基础设施" },
+    { "id": "NFR6.12", "status": "OK", "target": "infrastructure-specification.md 共享资源表下方的事务和索引说明（预览按索引取数）；cicd-pipeline.md 第 2 节存储测试" },
+    { "id": "NFR1.4", "status": "OK", "target": "cicd-pipeline.md 第 2 节端到端网络检查；infrastructure-specification.md 无新增网络请求" },
+    { "id": "NFR2.10", "status": "N/A", "target": "长度限制和文本显示在应用内，不需要基础设施" },
+    { "id": "NFR2.12", "status": "OK", "target": "infrastructure-specification.md 共享资源表：planTripChange 的归档检查" },
+    { "id": "NFR3.6", "status": "N/A", "target": "确认对话框在应用内，不需要基础设施" },
+    { "id": "NFR8.4", "status": "OK", "target": "infrastructure-specification.md 共享资源表下方的事务和索引说明；monitoring-design.md 回滚测试" },
+    { "id": "NFR12.5", "status": "OK", "target": "monitoring-design.md 日志检查" },
+    { "id": "NFR2.11", "status": "N/A", "target": "校验在应用内，不需要基础设施" }
+  ]
+}

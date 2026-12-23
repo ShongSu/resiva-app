@@ -1,0 +1,33 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u4-citizenship-results",
+  "upstream_ids": ["NFR5.4", "NFR6.14", "NFR6.17", "NFR7.4", "NFR4.4", "NFR9.2", "NFR9.3", "NFR10.5", "NFR11.5", "NFR11.6", "NFR13.4", "NFR14.4", "NFR6.15", "NFR6.16", "NFR6.9", "NFR6.10", "NFR6.13", "NFR5.2", "NFR1.5", "NFR2.13", "NFR2.15", "NFR3.7", "NFR8.6", "NFR8.7", "NFR12.6", "NFR2.14"],
+  "coverage": [
+    { "id": "NFR5.4", "status": "OK", "target": "cicd-pipeline.md 第 2 节端到端无横向滚动和触摸目标" },
+    { "id": "NFR6.14", "status": "OK", "target": "cicd-pipeline.md 第 2 节 20 人规模测试；数值实测见第 3 节" },
+    { "id": "NFR6.17", "status": "OK", "target": "infrastructure-specification.md IndexedDB 服务行（批量读取）；monitoring-design.md 批量读取测试" },
+    { "id": "NFR7.4", "status": "OK", "target": "infrastructure-specification.md 仓库级配置和依赖改动（test-fixtures 开发依赖）；cicd-pipeline.md 第 2 节" },
+    { "id": "NFR4.4", "status": "OK", "target": "cicd-pipeline.md 第 2 节端到端 axe 扫描" },
+    { "id": "NFR9.2", "status": "OK", "target": "cicd-pipeline.md 第 2 节每周工作流跑全部浏览器" },
+    { "id": "NFR9.3", "status": "OK", "target": "infrastructure-specification.md Infrastructure Services（Service Worker 行：规则核实清单不进入预缓存）" },
+    { "id": "NFR10.5", "status": "OK", "target": "infrastructure-specification.md 仓库级配置和依赖改动（eslint.config.js）" },
+    { "id": "NFR11.5", "status": "OK", "target": "cicd-pipeline.md 第 2 节文案测试；monitoring-design.md 用词检查" },
+    { "id": "NFR11.6", "status": "OK", "target": "cicd-pipeline.md 第 2 节文案测试（formatDays）" },
+    { "id": "NFR13.4", "status": "OK", "target": "infrastructure-specification.md 仓库级配置和依赖改动（eslint.config.js）；cicd-pipeline.md 第 2 节 useToday 测试" },
+    { "id": "NFR14.4", "status": "OK", "target": "infrastructure-specification.md 仓库级配置和依赖改动（vitest.config.ts 不改）；monitoring-design.md" },
+    { "id": "NFR6.15", "status": "OK", "target": "monitoring-design.md 批量读取和缓存结构测试；数值实测见 cicd-pipeline.md 第 3 节" },
+    { "id": "NFR6.16", "status": "OK", "target": "cicd-pipeline.md 第 2 节组件测试（展开后才挂载、前 10 条）" },
+    { "id": "NFR6.9", "status": "N/A", "target": "出行页首屏性能属于 U3，数值实测已列入 U8 的负责清单" },
+    { "id": "NFR6.10", "status": "N/A", "target": "出行列表筛选和搜索属于 U3，数值实测已列入 U8 的负责清单" },
+    { "id": "NFR6.13", "status": "Deferred", "target": "u8-release" },
+    { "id": "NFR5.2", "status": "Deferred", "target": "u8-release" },
+    { "id": "NFR1.5", "status": "OK", "target": "cicd-pipeline.md 第 2 节端到端网络检查；infrastructure-specification.md Deployment（网络）" },
+    { "id": "NFR2.13", "status": "OK", "target": "cicd-pipeline.md 第 2 节存储测试；infrastructure-specification.md Shared Infrastructure（设置字段）" },
+    { "id": "NFR2.15", "status": "N/A", "target": "计算日期校验在应用内，不需要基础设施；测试见 cicd-pipeline.md 第 2 节组件测试" },
+    { "id": "NFR3.7", "status": "OK", "target": "cicd-pipeline.md 第 2 节存储测试（表名集合不含结果表）" },
+    { "id": "NFR8.6", "status": "OK", "target": "monitoring-design.md 用词检查" },
+    { "id": "NFR8.7", "status": "OK", "target": "monitoring-design.md 确定性测试" },
+    { "id": "NFR12.6", "status": "OK", "target": "monitoring-design.md 日志不含个人数据" },
+    { "id": "NFR2.14", "status": "OK", "target": "monitoring-design.md 链接白名单" }
+  ]
+}

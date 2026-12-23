@@ -1,0 +1,26 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u2-household-profiles",
+  "upstream_ids": ["NFR5.2", "NFR6.6", "NFR6.8", "NFR7.2", "NFR4.2", "NFR8.2", "NFR8.3", "NFR10.3", "NFR11.2", "NFR13.2", "NFR14.2", "NFR6.7", "NFR1.3", "NFR2.8", "NFR2.9", "NFR3.3", "NFR3.5", "NFR12.4", "NFR3.4"],
+  "coverage": [
+    { "id": "NFR5.2", "status": "OK", "target": "cicd-pipeline.md 第 2 节端到端两个 Chromium 视口" },
+    { "id": "NFR6.6", "status": "OK", "target": "infrastructure-specification.md IndexedDB profileId 索引；monitoring-design SLO 在 U8 实测" },
+    { "id": "NFR6.8", "status": "N/A", "target": "通知和缓存在应用内，不需要基础设施" },
+    { "id": "NFR7.2", "status": "OK", "target": "cicd-pipeline.md 第 2 节纯函数测试" },
+    { "id": "NFR4.2", "status": "OK", "target": "cicd-pipeline.md 第 2 节端到端 axe 扫描" },
+    { "id": "NFR8.2", "status": "OK", "target": "infrastructure-specification.md IndexedDB 事务；cicd-pipeline.md 第 2 节删除事务测试" },
+    { "id": "NFR8.3", "status": "OK", "target": "infrastructure-specification.md 版本 2 升级；cicd-pipeline.md 第 3 节" },
+    { "id": "NFR10.3", "status": "OK", "target": "cicd-pipeline.md 第 1 节沿用 CI lint 边界规则" },
+    { "id": "NFR11.2", "status": "OK", "target": "cicd-pipeline.md 第 2 节文案测试" },
+    { "id": "NFR13.2", "status": "N/A", "target": "today 注入在应用内，不需要基础设施" },
+    { "id": "NFR14.2", "status": "OK", "target": "cicd-pipeline.md 第 2 节覆盖率门槛不变" },
+    { "id": "NFR6.7", "status": "OK", "target": "infrastructure-specification.md profileId 和 tripId 索引" },
+    { "id": "NFR1.3", "status": "OK", "target": "cicd-pipeline.md 第 2 节端到端网络检查" },
+    { "id": "NFR2.8", "status": "N/A", "target": "长度限制和文本显示在应用内，不需要基础设施" },
+    { "id": "NFR2.9", "status": "OK", "target": "infrastructure-specification.md 共享的归档检查" },
+    { "id": "NFR3.3", "status": "N/A", "target": "删除确认在应用内，不需要基础设施" },
+    { "id": "NFR3.5", "status": "N/A", "target": "界面提示，不需要基础设施" },
+    { "id": "NFR12.4", "status": "OK", "target": "monitoring-design.md 日志检查" },
+    { "id": "NFR3.4", "status": "OK", "target": "infrastructure-specification.md 共享表在同一事务中删除" }
+  ]
+}

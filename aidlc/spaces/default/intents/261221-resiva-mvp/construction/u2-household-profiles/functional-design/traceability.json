@@ -1,0 +1,20 @@
+{
+  "stage": "functional-design",
+  "unit": "u2-household-profiles",
+  "upstream_ids": ["AC2.2.1", "AC2.2.2", "AC2.3.1", "AC2.3.2", "AC2.3.3", "AC2.4.1", "AC2.4.2", "AC2.4.3", "AC2.7.1", "AC2.7.2", "AC2.8.1", "AC2.8.2", "AC2.9.1"],
+  "coverage": [
+    { "id": "AC2.2.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC2.2.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC2.3.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC2.3.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC2.3.3", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC2.4.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC2.4.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC2.4.3", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC2.7.1", "status": "OK", "target": "frontend-components.md" },
+    { "id": "AC2.7.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC2.8.1", "status": "Deferred", "target": "u4-citizenship-results 的入籍计算（unit-of-work U4 负责扣除排除期；U2 只录入排除期）" },
+    { "id": "AC2.8.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC2.9.1", "status": "OK", "target": "functional-spec.md" }
+  ]
+}
