@@ -1,0 +1,12 @@
+{
+  "stage": "functional-design",
+  "unit": "u7-import-calendar",
+  "upstream_ids": ["AC3.9.1", "AC3.9.2", "AC3.9.3", "AC4.10.1", "AC4.10.2"],
+  "coverage": [
+    { "id": "AC3.9.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC3.9.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC3.9.3", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC4.10.1", "status": "OK", "target": "frontend-components.md" },
+    { "id": "AC4.10.2", "status": "OK", "target": "functional-spec.md" }
+  ]
+}

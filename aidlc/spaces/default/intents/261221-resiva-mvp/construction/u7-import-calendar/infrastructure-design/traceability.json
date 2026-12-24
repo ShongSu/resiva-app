@@ -1,0 +1,28 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u7-import-calendar",
+  "upstream_ids": ["NFR5.6", "NFR6.23", "NFR6.26", "NFR7.6", "NFR2.18", "NFR2.20", "NFR8.13", "NFR2.19", "NFR6.24", "NFR6.25", "NFR1.7", "NFR3.9", "NFR8.12", "NFR8.14", "NFR12.8", "NFR13.6", "NFR4.6", "NFR9.5", "NFR10.7", "NFR11.8", "NFR14.6"],
+  "coverage": [
+    { "id": "NFR5.6", "status": "N/A", "target": "界面布局，不需要基础设施；由端到端的 360 px 和触摸目标检查覆盖（cicd-pipeline 第 2 节）" },
+    { "id": "NFR6.23", "status": "OK", "target": "主线程分段检查（infrastructure-specification Deployment）；CI 的 Node 耗时上限和 U8 实测（monitoring-design、cicd-pipeline 第 3 节）" },
+    { "id": "NFR6.26", "status": "OK", "target": "CI 组件测试的首屏行元素上限；U8 实测展开耗时（monitoring-design）" },
+    { "id": "NFR7.6", "status": "OK", "target": "1 MB 和 5,000 行上限、存储占用估计（infrastructure-specification Deployment 资源规模）；解析器停止测试（cicd-pipeline 第 2 节）" },
+    { "id": "NFR2.18", "status": "N/A", "target": "浏览器内读取和解码，不需要基础设施；由解析器和文件读取测试覆盖（cicd-pipeline 第 2 节）" },
+    { "id": "NFR2.20", "status": "OK", "target": "CI 的重叠判定快慢对照，SLO 100% 一致（monitoring-design、cicd-pipeline 第 2 节）" },
+    { "id": "NFR8.13", "status": "OK", "target": "IndexedDB 读写事务内的重新检查和标记整表游标（infrastructure-specification Infrastructure Services）；STALE 和碰撞测试（cicd-pipeline 第 2 节）" },
+    { "id": "NFR2.19", "status": "N/A", "target": "解析器是纯函数，不需要基础设施；由解析器测试覆盖（cicd-pipeline 第 2 节）" },
+    { "id": "NFR6.24", "status": "OK", "target": "一个事务、每表一次 bulkAdd（infrastructure-specification）；调用次数和 fake-indexeddb 5 秒基准（cicd-pipeline 第 2 节）；U8 实测 3 秒" },
+    { "id": "NFR6.25", "status": "OK", "target": "日历只算当前月（infrastructure-specification Deployment）；U8 实测换月 200 ms（monitoring-design）" },
+    { "id": "NFR1.7", "status": "OK", "target": "不新增网络请求、CSP 不改、模板用 Blob 下载（infrastructure-specification Deployment 网络）；端到端请求记录（cicd-pipeline 第 2 节）" },
+    { "id": "NFR3.9", "status": "OK", "target": "表名集合和数据库版本不变（infrastructure-specification Deployment 存储）；检查中途关闭和换文件的组件测试（cicd-pipeline 第 2 节）" },
+    { "id": "NFR8.12", "status": "OK", "target": "IndexedDB 单个读写事务、只新增、失败整体回滚（infrastructure-specification Infrastructure Services）；注入失败测试（cicd-pipeline 第 2 节）" },
+    { "id": "NFR8.14", "status": "N/A", "target": "纯函数裁剪，不需要基础设施；由 clipPlannedToFuture 的 T16 测试覆盖（cicd-pipeline 第 2 节）" },
+    { "id": "NFR12.8", "status": "OK", "target": "logErrorCode 新增三个错误代码，无远程上报（infrastructure-specification 仓库级改动、monitoring-design Logs）" },
+    { "id": "NFR13.6", "status": "OK", "target": "文案词语检查测试（cicd-pipeline 第 2 节）" },
+    { "id": "NFR4.6", "status": "OK", "target": "axe 扫描和焦点、aria-live、方向键的组件测试（cicd-pipeline 第 2 节）" },
+    { "id": "NFR9.5", "status": "OK", "target": "每周跨浏览器工作流覆盖导入到日历的端到端（cicd-pipeline 第 2 节、monitoring-design Alerts）" },
+    { "id": "NFR10.7", "status": "OK", "target": "eslint.config.js 的 packages/domain 边界规则照常约束新代码，不改（infrastructure-specification 仓库级改动）" },
+    { "id": "NFR11.8", "status": "OK", "target": "packages/i18n 的 import 和 calendar 命名空间；键一致和 BOM 测试（infrastructure-specification、cicd-pipeline 第 2 节）" },
+    { "id": "NFR14.6", "status": "OK", "target": "vitest.config.ts 的覆盖率门槛不变，CI 覆盖率步骤（cicd-pipeline 第 2 节、monitoring-design）" }
+  ]
+}

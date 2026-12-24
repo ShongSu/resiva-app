@@ -190,6 +190,11 @@ PersonFactsSnapshot:
 - **校验**：目的地每项必须是 ISO 3166-1 两位国家代码（`INVALID`）且不重复（`DUPLICATE`）；目的最多 200 个字符、备注最多 2000 个字符（`TOO_LONG`）。读出时目的地接受旧的自由文本，最长 120 个字符。共享出行保存、编辑、删除是一个事务，任一参与人违反校验，整次都不生效（V9）。
 - **`saveTrip`、`applyTripChange`**：成功后发一条 `DataChanged`（kind `trip`），`profileIds` 为所有受影响的人（改动前后参与人的并集，包括被移除的人）。
 
+**U5 写回（只追加，不改上面内容的含义）**：
+- **`DeletePersonSummary`** 新增两个整数字段：`plannedParticipations`（此人的计划参与记录数）和 `plannedTripsRemoved`（因没有参与人而一并删除的计划数）。`previewDeletePerson` 和 `deletePerson` 都返回；同一个事务里先删计划参与记录，再删空计划，默认情景保留，提交后发 `person` 和 `planned` 通知。代码里这两个字段先作为可选字段加入（计划 Step 3），存储层开始返回后改为必填。
+- **错误代码**新增通用的 `LIMIT_REACHED`（顶层代码）：计划数量已达 200 条上限时，新建计划被拒绝；编辑已有计划不受限；检查和写入在同一个事务里。
+- **写入核心拆分**：`saveTrip` 的事务内部写入拆为 `writeTripInTx`（只写，不发通知），公开的 `saveTrip` 行为不变；`convertToActual` 在自己的事务里复用它（见 C4）。
+
 ### C2 计算接口（ResidencyEngine）
 
 纯函数，同步执行，不读写存储、界面或浏览器 API（NFR10）。安全余量等设置作为参数传入，计算包不读取 AppSettings。
@@ -279,6 +284,16 @@ RuleEvaluation:
 - **`RuleDefinition.guidanceLinks`**（可选）：`{ prStatus }`，PR 规则指向"理解 PR 身份"页。`listRuleDefinitions()` 现在返回两条规则（PR 0.2.0、入籍 0.1.0，`boundaryStatus` 都是 `pending`）；新增 `isOfficialUrl`、`sourceRefs(ruleId)`、`formatHalfDays`、`isManualReview`、`scanWindow`、`decide`。
 - **规则版本和 U1 简化规则**：PR 规则版本从 `0.1.0` 升到 `0.2.0`，状态判断按完整的判断顺序（U4 功能规格第 3 节）取代 U1 的"只要有未知日子就是 `needs-review`"：已确认已达标但有未知日子时为 `met-with-unconfirmed`；身份空档既不算已确认也不算未知，列在 `excludedRanges`。`conditionalWithExceptions.creditedDays` 按 U4 功能规格第 5 节计算。
 
+**U5 写回（只追加，不改上面内容的含义）**：
+- **`EvaluationInput.options.projection`**（可选，字面量 `true`）：晚于 `knownThrough` 的日子按"计划之外在加拿大"计算；此人有进行中的实际出行（没有返回日期）时，将来的日子仍按未知。**必须同时传 `knownThrough`**，否则返回 `VALIDATION_FAILED`（路径 `['options', 'projection']`）。今天以前照实际记录。总览不传 `projection`，结果与 U4 完全相同。
+- **`EvaluationInput.options.planned`**（可选）：`PlannedParticipationInput[]`，即 `{ profileId, plannedDepartureDate, plannedReturnDate }`（返回日期不早于离开日期，否则 `VALIDATION_FAILED`），只取 `profileId` 等于快照主人的那些。计划的整天在外日子（离开日和返回日按在加拿大算）按整天在外计算，每日状态为 `planned`。
+- **每日状态的判断顺序**（投影口径）：实际出行的整天在外 → 计划的整天在外 → 不晚于 `knownThrough` 的日子按覆盖区间 → 晚于 `knownThrough` 且有进行中的出行则未知 → 否则在加拿大。不传 `projection` 和 `planned` 时与 U4 相同。
+- **`normalizeDays` 的第三个参数 `planned`** 已实现：计划的整天在外日子标为 `planned`（U7 日历使用）。
+- **U7 写回：`normalizeDays` 的第四个参数**：签名更正为 `normalizeDays(snapshot, range, planned?, options?: NormalizeDaysOptions): DailyStatus[]`，`NormalizeDaysOptions` 为 `{ knownThrough?: IsoDate }`。传了 `knownThrough`（不用投影）时，晚于它的日子只有 `planned` 或 `unknown`；不传 `options` 或不传 `knownThrough` 时，与不带第四个参数时逐项相同。`DayClassifier` 不改。
+- **U7 写回：日历的两个纯函数**（`packages/domain/src/engine/calendar.ts`）：`summarizeDays(days, range)` 返回按状态乘身份交叉统计的天数（`counts`、`totals`、`withoutStatusDays`、`totalDays`）；`clipPlannedToFuture(planned, knownThrough)` 把已经过期的计划的离开日期裁到 `knownThrough`，裁剪后没有整天在外的计划去掉。
+- **`AssumptionCode`** 新增 `OUTSIDE_PLAN_IN_CANADA`（投影结果里，窗口末端晚于 `knownThrough`）；有进行中的出行时同时带 `FUTURE_UNKNOWN`。
+- **规划用的快路径不走 `evaluate*`**：见 C4。`evaluate*` 的公开行为和 U1 至 U4 的黄金测试不变。
+
 ### C3 数据改动通知（DataChanged）
 
 ```yaml
@@ -310,6 +325,10 @@ operations:
 **U2 写回**：U2 的写方法发出的通知类型：归档、恢复、永久删除为 `person`；身份区间为 `status`；例外和排除期为 `special`；证件为 `document`。永久删除的 `profileIds` 含被删除的人和同一出行中的其他人。
 
 **U3 写回**：`saveTrip` 和 `applyTripChange` 成功后发一条 `trip` 通知，`profileIds` 为改动前后所有参与人的并集（包括被移除的人）；`previewTripChange` 不发通知。
+
+**U7 写回**：CSV 导入成功后，在事务提交之后发一条 `trip` 通知，`profileIds` 为所有导入了出行的人；失败或 `STALE` 时不发。
+
+**U5 写回**：`planned` 通知（已有类别）在事务提交成功之后发出：`savePlannedTrip`、`deletePlannedTrip`、`deleteScenario` 各发一条，`profileIds` 为改动前后参与人的并集。`convertToActual` 提交后发两条：`trip`（实际去了的人）和 `planned`（全部原参与人）。`deletePerson` 删除计划参与记录时同时发 `planned`。失败的写入不发通知。
 
 ### C4 计划存储接口和规划计算（U5）
 
@@ -356,6 +375,24 @@ SearchOutcome:
 - 规划计算永远不改动实际数据（FR13.4）。
 - U5 把计划参与记录的清理加入 C1 `deletePerson` 的同一个事务，删除人员后不留下孤立的计划记录。
 
+**U5 写回（只更正和追加；上面草案里的签名和形状以这里为准，其余内容的含义不变）**：
+
+- **实体**：新增 `PlannedTrip`：`{ id, scenarioId, purpose?, destinations?, notes?, status: 'planned' | 'converted', convertedTripId?, convertedAt?, createdAt, updatedAt }`。`PlannedParticipation` 为 `{ id, plannedTripId, scenarioId, profileId, plannedDepartureDate, plannedReturnDate }`，`destinations`、`purpose`、`notes` 移到 `PlannedTrip`（与 `Trip` / `TripParticipation` 对称）。`Scenario` 为 `{ id, name, evaluationDates, assumptions, createdAt, updatedAt }`；MVP 只有一个默认情景，第一次保存计划时自动建立，界面不显示。计划的返回日期必填，没有"进行中"。
+- **`PlannerRepository`**（`packages/domain/src/contracts/planner.ts`）：
+  - `savePlannedTrip(input: PlannedTripInput): Promise<Result<PlannedTripWithParticipations>>`：新建或更新（输入带 `id` 为更新），内部取得默认情景；`PlannedTripInput` 为 `{ id?, purpose?, destinations?, notes?, participants: Array<{ profileId, plannedDepartureDate, plannedReturnDate }> }`。至少一名参与人（`PARTICIPANT_REQUIRED`）；已归档的人不能作为新参与人（`PERSON_ARCHIVED`）；与本人实际出行重叠返回 `TRIP_OVERLAP` 并在 `conflictingId` 给出冲突的实际参与记录（计划之间的重叠允许）；新建时在同一事务里计数，达到 200 条返回 `LIMIT_REACHED`，编辑不计数；已转换的计划再保存返回 `CONVERSION_ALREADY_DONE`。
+  - `deletePlannedTrip(id)`；`deleteScenario(id)`（给 U6 备份使用）。
+  - `listPlannedTrips(): Promise<{ items: PlannedTripWithParticipations[]; skipped: number }>`：读出宽松，逐行校验，无法解析的行跳过并计数（界面层记录错误代码）。
+  - `listScenarios(): Promise<ScenarioWithPlannedTrips[]>`：每项为 `{ scenario, plannedTrips: PlannedTripWithParticipations[] }`；`PlannedTripWithParticipations` 为 `{ plannedTrip, participations: PlannedParticipation[] }`（取代草案的 `ScenarioWithParticipations`）。
+  - `convertToActual(plannedTripId, participants: TripParticipantInput[]): Promise<Result<TripWithParticipations>>`：一个读写事务覆盖 `trips`、`tripParticipations`、`plannedTrips`、`plannedParticipations`、`people`；开始时检查状态，已转换返回 `CONVERSION_ALREADY_DONE`，计划不存在返回 `NOT_FOUND`；新建实际出行（目的地、目的、备注从计划复制，日期规则和重叠检查沿用 `saveTrip`，通过 `writeTripInTx`），把计划标为 `converted` 并记下 `convertedTripId`、`convertedAt`，删除没勾选的人的计划参与记录；提交后发 `trip` 和 `planned`。取代草案的 `saveScenario`、`savePlannedParticipations` 和按 `plannedIds` 转换的签名。
+- **规划计算**（`packages/domain/src/engine/planner.ts`，纯函数，不读系统日期，不修改输入）：
+  - 入口 `planScenario(input: PlanScenarioInput): Result<PersonPlanResult>`：对一个人给出对比、最早达标日期和最晚返回日期；输入只校验一次，不走公开的 `evaluate*`。`PlanScenarioInput` 为 `{ snapshot, planned: PlannedParticipationInput[], knownThrough, evaluationDates（1 至 3 个）, selectedPlanCount? }`。
+  - `comparePlan(context): PlanComparison`、`findEarliestMetDate(context, ruleId): SearchOutcome`、`findLatestReturnDate(context, ruleId): SearchOutcome`，接收 `preparePlan(input)` 准备好的 `PlanContext`（一次分类、前缀和取数；状态交给 `decide`）。取代草案的 `Result<…>` 返回和 `PlanComparisonInput`、`SearchInput`。`missingInfoForCell(context, ruleId, column, date)` 在需要某一格的缺失信息时才做一次完整计算。
+  - 分类口径是 C2 的 `projection` 加 `planned`；"出行"一列是同一份分类结果上屏蔽计划的整天在外日子；快路径与"逐日调用完整规则函数"的慢路径逐项相同（测试对照）。
+- **`PlanComparison`**：`{ profileId, cells: PlanComparisonCell[], warnings: ('SELECTED_PLANS_OVERLAP')[], assumptions: ['OUTSIDE_PLAN_IN_CANADA'] }`；`PlanComparisonCell` 为 `{ ruleId, evaluationDate, withoutTrip: PlanColumn, withTrip: PlanColumn, deltaDays: number | null, beforePlanStart: boolean }`；`PlanColumn` 为 `{ status, counts: { confirmedDays, unknownDays, targetDays, remainingDays? } | null }`。`deltaDays` 为"出行"的已计入天数减"不出行"的已计入天数，入籍可以是 .5（取代草案里的整数）；任一列是 `needs-review` 或 `cannot-calculate` 时为 `null`，界面不显示天数。每格不带完整 `RuleEvaluation`。
+- **`SearchOutcome`**：`{ ruleId, found: true, date, alreadyMet, reachesEvaluationDate, acceptedStatus, assumptions: ['OUTSIDE_PLAN_IN_CANADA'] }` 或 `{ ruleId, found: false, reason: 'INCOMPLETE_INFO' | 'NOT_REACHABLE_WITHIN_5_YEARS' | 'NOT_APPLICABLE', cause?, blockingDate?, missingInfo? }`。`alreadyMet`：明天就已达标（不显示日期）；`reachesEvaluationDate`：直到评估日期前一天回来都仍可接受；`cause`（只在 `NOT_APPLICABLE`）取 `MULTIPLE_PLANS`、`NOT_IN_PLAN`、`EVALUATION_BEFORE_DEPARTURE`、`RULE_NOT_APPLICABLE`。搜索最多五年（`PLANNER_SEARCH_YEARS`）；最晚返回日期只在正好勾选一条计划时计算，按第一个评估日期二分，`first-five-years-achievable` 算可接受。
+- **常量**：`MAX_PLANNED_TRIPS` 200、`MAX_SELECTED_PLANS` 10、`MAX_EVALUATION_DATES` 3、`PLANNER_SEARCH_YEARS` 5。
+- **边界**：规划函数只允许规划提供者、Worker 和执行器三个文件在 `apps/web` 里调用（ESLint 限制）；`CalculationProvider` 从不传 `planned` 或 `projection`，也不读计划表。
+
 ### C5 设置存储接口（AppSettings）
 
 ```typescript
@@ -399,6 +436,15 @@ export interface DataTransaction {
 - 成功后发出一条 `DataChanged`（`kind` 为 `restore`、`reset` 或 `trip`）。
 - 用户在预览或确认步骤取消时，不调用这些方法，因此数据不变（FR16.2、FR18.3）。
 
+**U7 写回（只更正和追加；其余方法由 U6 加，含义不变）**：
+
+- **`importTrips` 签名更正**：`importTrips(groups: ReadonlyArray<ValidatedImportGroup>, options?: { markerFactory?: () => string }): Promise<Result<ImportSummary>>`，取代草案里的 `importTrips(rows: ValidatedTripRow[])`。以 NFR 设计为准（功能规格第 7 节写的 `batchMarker` 参数作废）：批次标记默认由注入的 `newId()` 取 12 位小写十六进制，前缀 `import:`，共 19 个字符；`markerFactory` 只给测试注入固定值。
+- **类型**（`packages/domain/src/contracts/importCalendar.ts`）：`ValidatedImportGroup` 为 `{ departureDate, returnDate: IsoDate | null, destinations: string[], purpose?, notes?, participants: Array<{ profileId, rowNumber }> }`（规范化后的值，由 `ValidatedImportGroupSchema` 校验）；`ImportSummary` 为 `{ batchMarker, trips, participations, profileIds }`。
+- **失败**：一组的任何一位参与人出现 `TRIP_OVERLAP`、`DUPLICATE_EXISTING`、`PERSON_ARCHIVED` 或人员已删除时返回 `VALIDATION_FAILED`，`issues` 为 `[{ path: ['import'], code: 'STALE' }]`，什么都不写；存储失败按现有的 `StorageFailure` 换算。
+- **偏离（Q4）**：不建 `before-import` 恢复点，`ImportBatch` 不存储（只是界面上的摘要）。事后可按 `source` 等于批次标记找出一次导入的全部参与记录，留给 U6 做恢复点或按批次删除。
+- **`ImportContext`（C6 的检查输入，`packages/domain/src/import/validateImport.ts`，供存储层的重新检查引用）**：`{ today: IsoDate; people: ReadonlyArray<{ id: Id; nickname: string; archived: boolean }>; existingTripsByProfile: ReadonlyMap<Id, ReadonlyArray<{ id: Id; departureDate: IsoDate; returnDate: IsoDate | null }>> }`。`existingTripsByProfile` 为每个人已有的实际出行，进行中的返回日期为 `null`。`checkGroupsAgainstContext(groups, context)` 返回 `{ ok: true }` 或 `{ ok: false, problems: Array<{ groupIndex, profileId, reason: 'NOT_FOUND' | 'PERSON_ARCHIVED' | 'DUPLICATE_EXISTING' | 'TRIP_OVERLAP' }> }`，只读，不修改输入。
+- **C1 内部**：写入核心新增同步函数 `buildTripRecords(tripInput, options?: { source?: string })`，只生成 `Trip` 和 `TripParticipation` 记录；`writeTripInTx` 改为 `loadPlanContext`、`findTripParticipantIssues`、`buildTripRecords`、`add` 和 `bulkAdd`，签名和行为不变。导入不用 `findTripParticipantIssues`，用重叠索引检查。
+
 ### C7 JSON 备份格式（对外正式约定）
 
 ```yaml
@@ -432,6 +478,8 @@ notIncluded: [RestorePoint, ImportBatch, 计算结果]   # 恢复点和导入记
 - 本地 IndexedDB 数据使用同一套 `schemaVersion` 和迁移步骤，应用启动时升级。
 - 备份、清空、再恢复之后，事实、关联关系、语言和计算结果与备份前一致（FR16.3、PRD T-21），这一条作为契约测试。
 
+**U5 写回（备份格式）**：`data` 新增 `plannedTrips: PlannedTrip[]`，与 `scenarios`、`plannedParticipations` 并列；`plannedParticipations` 的每条带 `plannedTripId`，`plannedTrips` 的每条带 `scenarioId`。本地数据格式从 U5 起为版本 3（新增 `scenarios`、`plannedTrips`、`plannedParticipations` 三张表，升级只建表，并把 households 和 settings 记录的 `schemaVersion` 改为 3）。恢复时三者一起写入：`plannedTripId` 指向不存在的计划、或 `scenarioId` 指向不存在的情景，视为格式错误（`INVALID_FILE`）；计划超过 200 条按格式错误拒绝。
+
 **U2 写回（版本号）**：本地数据格式从 U2 起为版本 2（新增 `ruleExceptions`、`exclusionPeriods`、`documents` 三张表，升级函数只把 households 和 settings 记录的 `schemaVersion` 改为 2）。备份功能在 U6 才建，此前没有备份文件，所以"第一版为 1"改为：备份第一版的 `schemaVersion` 取 U6 建备份时的本地数据版本（至少为 2）。
 
 ### C8 CSV 出行格式（列定义，不做版本管理）
@@ -446,13 +494,21 @@ columns:
   - { name: departure_date, type: IsoDate }
   - { name: return_date, type: IsoDate, note: 只有 status 为 ongoing 时可以留空 }
   - { name: destinations, note: 'ISO 3166-1 两位国家代码，多个用 ; 分隔，例如 CN;JP' }
-  - { name: purpose, enum: [vacation, work, family, study, other], optional: true }
+  - { name: purpose, enum: [vacation, work, family, study, other], optional: true }  # U7 更正：自由文字，最长 200 字符，见下方 U7 写回
   - { name: notes, optional: true }
   - { name: status, enum: [actual, ongoing] }
 escaping: >
   按 RFC 4180 转义引号、逗号和换行。导出时，以 =、+、-、@、制表符或回车开头的单元格前加一个单引号，
   防止被表格软件当作公式执行（FR15.4）。导入时不执行任何单元格内容（NFR2）。
 ```
+
+**U7 写回（只更正和追加）**：
+
+- **`purpose` 更正**：上面草案的五个英文枚举值作废，`purpose` 为自由文字，最长 200 字符，与 U3 实际存储一致；原样保存，U6 导出也按此写出。
+- **导入规则**：表头必须包含七列，不区分大小写、去掉首尾空格，可多出别的列（忽略），顺序不限，缺列整个文件拒绝（`INVALID_FILE`，列出缺的列）；空行跳过；文件不超过 1,048,576 字节和 5,000 个数据行。
+- **规范化**：`person`、`purpose`、`notes` 去掉首尾空格；`destinations` 转大写并按字母排序；`status` 转小写；`notes` 开头导出时加的一个单引号去掉。存储的是规范化后的值。
+- **合并键**：离开日期、返回日期（含空）、规范化后的目的地列表、`purpose`、`notes`、`status`。合并键相同的行合并为一条共享出行，每行成为一位参与人；同一组里同一个人的第二行起为 `DUPLICATE_ROW`。
+- **重叠**：判断只用 `tripsOverlap`；预览时先判 `DUPLICATE_EXISTING` 再判 `TRIP_OVERLAP`，文件内不同组的行互相重叠时都标 `ROW_OVERLAP`。行级原因代码 `PERSON_NOT_FOUND`、`PERSON_AMBIGUOUS`、`MUST_BE_EMPTY`、`DUPLICATE_ROW`、`DUPLICATE_EXISTING`、`ROW_OVERLAP` 只用在导入预览里，不进 `IssueCode` 和 `DOMAIN_ERROR_CODES`。
 
 ## 5. 契约负责规则
 

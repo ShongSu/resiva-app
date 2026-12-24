@@ -1,0 +1,27 @@
+{
+  "stage": "nfr-design",
+  "unit": "u5-planner",
+  "upstream_ids": ["NFR6.18", "NFR6.19", "NFR6.20", "NFR6.21", "NFR6.22", "NFR6.13", "NFR7.5", "NFR5.5", "NFR6.14", "NFR6.15", "NFR8.8", "NFR8.9", "NFR8.10", "NFR13.5", "NFR8.11", "NFR2.16", "NFR2.17", "NFR12.7", "NFR1.6", "NFR3.8"],
+  "coverage": [
+    { "id": "NFR6.18", "status": "OK", "target": "performance-design 第 2、4 节：一次分类加前缀和，逐人出结果，调整后的目标" },
+    { "id": "NFR6.19", "status": "OK", "target": "performance-design 第 2.1 至 2.3 节：O(1) 取数、二分查找、分类计数器和参考实现对照" },
+    { "id": "NFR6.20", "status": "OK", "target": "performance-design 第 3 节：模块 Web Worker，主线程退回时逐人让出" },
+    { "id": "NFR6.21", "status": "OK", "target": "performance-design 第 4 节：请求号作废，Worker 逐人检查" },
+    { "id": "NFR6.22", "status": "OK", "target": "performance-design 第 5 节：200 条一次渲染" },
+    { "id": "NFR6.13", "status": "Deferred", "target": "u8-release" },
+    { "id": "NFR7.5", "status": "OK", "target": "performance-design 第 5 节和 security-design 第 3 节：上限在事务里检查，勾选上限 10" },
+    { "id": "NFR5.5", "status": "OK", "target": "performance-design 第 5 节：640 px 以下纵向排列" },
+    { "id": "NFR6.14", "status": "N/A", "target": "U4 的总览要求，规划不走总览的计算路径，不受影响" },
+    { "id": "NFR6.15", "status": "N/A", "target": "U4 的总览要求，规划不走总览的计算路径，不受影响" },
+    { "id": "NFR8.8", "status": "OK", "target": "security-design 第 1 节：PLANNER_FUNCTIONS 限制和 eslintGuards 检查" },
+    { "id": "NFR8.9", "status": "OK", "target": "security-design 第 2 节：跨表事务、提交后通知、已转换保护" },
+    { "id": "NFR8.10", "status": "OK", "target": "security-design 第 2 节：deletePerson 事务加计划表" },
+    { "id": "NFR13.5", "status": "OK", "target": "security-design 第 5 节：固定否定句和词语检查" },
+    { "id": "NFR8.11", "status": "OK", "target": "performance-design 第 2 节：纯函数复用 decide；security-design 第 3 节入口校验" },
+    { "id": "NFR2.16", "status": "OK", "target": "security-design 第 3 节：写入严格、读出宽松" },
+    { "id": "NFR2.17", "status": "OK", "target": "security-design 第 3 节：LIMIT_REACHED 和对比范围校验" },
+    { "id": "NFR12.7", "status": "OK", "target": "security-design 第 6 节：logErrorCode 和 PLANNER_FAILED" },
+    { "id": "NFR1.6", "status": "OK", "target": "security-design 第 6 节：同源打包、预缓存、CSP 不改" },
+    { "id": "NFR3.8", "status": "OK", "target": "security-design 第 4 节：MIGRATION_V3" }
+  ]
+}

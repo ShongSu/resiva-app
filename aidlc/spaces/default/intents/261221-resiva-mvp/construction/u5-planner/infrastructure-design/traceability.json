@@ -1,0 +1,28 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u5-planner",
+  "upstream_ids": ["NFR5.5", "NFR6.18", "NFR6.22", "NFR7.5", "NFR9.4", "NFR10.6", "NFR6.19", "NFR6.20", "NFR6.21", "NFR6.13", "NFR2.17", "NFR1.6", "NFR2.16", "NFR3.8", "NFR8.8", "NFR8.11", "NFR12.7", "NFR13.5", "NFR11.7", "NFR8.9", "NFR8.10"],
+  "coverage": [
+    { "id": "NFR5.5", "status": "N/A", "target": "界面布局，不需要基础设施；由端到端的 360 px 检查覆盖（cicd-pipeline 第 2 节）" },
+    { "id": "NFR6.18", "status": "OK", "target": "CI 的 Node 耗时上限和 U8 实测（cicd-pipeline 第 2、3 节，monitoring-design）" },
+    { "id": "NFR6.22", "status": "OK", "target": "组件测试的 200 条夹具；U8 实测（cicd-pipeline 第 3 节）" },
+    { "id": "NFR7.5", "status": "OK", "target": "IndexedDB 事务里的上限计数（infrastructure-specification）" },
+    { "id": "NFR9.4", "status": "OK", "target": "模块 Web Worker 加主线程退回；每周跨浏览器工作流（infrastructure-specification、cicd-pipeline）" },
+    { "id": "NFR10.6", "status": "OK", "target": "eslint.config.js 的 PLANNER_FUNCTIONS 和例外块（infrastructure-specification）" },
+    { "id": "NFR6.19", "status": "OK", "target": "CI 的分类计数器和快慢路径对照（monitoring-design）" },
+    { "id": "NFR6.20", "status": "OK", "target": "Web Worker（infrastructure-specification）；U8 实测勾选反应时间" },
+    { "id": "NFR6.21", "status": "OK", "target": "单个 Worker 实例的请求作废（infrastructure-specification）" },
+    { "id": "NFR6.13", "status": "Deferred", "target": "u8-release" },
+    { "id": "NFR2.17", "status": "OK", "target": "LIMIT_REACHED 加入 DOMAIN_ERROR_CODES；上限计数在同一事务里（infrastructure-specification）" },
+    { "id": "NFR1.6", "status": "OK", "target": "同源 Worker、现有 CSP、check-dist 新检查（infrastructure-specification）" },
+    { "id": "NFR2.16", "status": "OK", "target": "存储测试的损坏行和孤立参与记录（cicd-pipeline 第 2 节）" },
+    { "id": "NFR3.8", "status": "OK", "target": "IndexedDB 版本 3 和 MIGRATION_V3（infrastructure-specification）" },
+    { "id": "NFR8.8", "status": "OK", "target": "eslintGuards.test.ts 的新检查（infrastructure-specification）" },
+    { "id": "NFR8.11", "status": "OK", "target": "CI 的确定性测试和快慢路径对照（cicd-pipeline 第 2 节）" },
+    { "id": "NFR12.7", "status": "OK", "target": "只输出错误代码，无远程上报（monitoring-design）" },
+    { "id": "NFR13.5", "status": "OK", "target": "文案词语检查测试（cicd-pipeline 第 2 节）" },
+    { "id": "NFR11.7", "status": "OK", "target": "planner 命名空间的键一致检查（cicd-pipeline 第 2 节）" },
+    { "id": "NFR8.9", "status": "OK", "target": "跨表事务（infrastructure-specification）；回滚、重复和并发测试（cicd-pipeline）" },
+    { "id": "NFR8.10", "status": "OK", "target": "deletePerson 事务加两张计划表（infrastructure-specification）" }
+  ]
+}

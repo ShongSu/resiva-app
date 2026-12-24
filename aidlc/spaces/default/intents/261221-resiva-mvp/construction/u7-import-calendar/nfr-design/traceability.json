@@ -1,0 +1,28 @@
+{
+  "stage": "nfr-design",
+  "unit": "u7-import-calendar",
+  "upstream_ids": ["NFR6.24", "NFR6.23", "NFR2.20", "NFR8.13", "NFR6.25", "NFR6.26", "NFR7.6", "NFR5.6", "NFR2.18", "NFR2.19", "NFR8.12", "NFR3.9", "NFR12.8", "NFR8.14", "NFR1.7", "NFR13.6", "NFR10.7", "NFR4.6", "NFR11.8", "NFR9.5", "NFR14.6"],
+  "coverage": [
+    { "id": "NFR6.24", "status": "OK", "target": "performance-design 第 3 节：检查和写入分开，loadPlanContext 每次导入 1 次，每张表一次 bulkAdd，分步耗时估计" },
+    { "id": "NFR6.23", "status": "OK", "target": "performance-design 第 1、2 节：单遍解析生成器，检查每 500 行让出，排序扫描 O(n log n)" },
+    { "id": "NFR2.20", "status": "OK", "target": "performance-design 第 2 节：与 tripsOverlap 等价的重叠索引查询，O(n log n)，边界用例和参考实现对照" },
+    { "id": "NFR8.13", "status": "OK", "target": "performance-design 第 3 节和 security-design 第 2 节：事务内重新检查，StaleImportError 回滚" },
+    { "id": "NFR6.25", "status": "OK", "target": "performance-design 第 4 节：日历只算当前月份，summarizeDays 一次遍历" },
+    { "id": "NFR6.26", "status": "OK", "target": "performance-design 第 5 节：每块先渲染前 50 行，首屏不超过 200 个行元素" },
+    { "id": "NFR7.6", "status": "OK", "target": "performance-design 第 1 节：1 MB 和 5,000 行上限，第 5,001 行立即停止" },
+    { "id": "NFR5.6", "status": "OK", "target": "performance-design 第 5 节：每格至少 44 px，网格容器自己横向滚动" },
+    { "id": "NFR2.18", "status": "OK", "target": "security-design 第 1 节：fatal UTF-8 解码、NUL 拒绝、每行 50 格和每格 2,000 字符上限" },
+    { "id": "NFR2.19", "status": "OK", "target": "security-design 第 1 节：React 文本节点显示，不用 dangerouslySetInnerHTML" },
+    { "id": "NFR8.12", "status": "OK", "target": "security-design 第 2 节：整体回滚，ImportWriteError 和批次标记" },
+    { "id": "NFR3.9", "status": "OK", "target": "security-design 第 3 节：原始文件只在对话框状态里，检查可取消，关闭后清空，不存 ImportBatch" },
+    { "id": "NFR12.8", "status": "OK", "target": "security-design 第 5 节：新增 IMPORT_READ_FAILED、IMPORT_FAILED、CALENDAR_FAILED，只记意外错误" },
+    { "id": "NFR8.14", "status": "OK", "target": "security-design 第 4 节：clipPlannedToFuture 裁剪过去的计划" },
+    { "id": "NFR1.7", "status": "OK", "target": "security-design 第 5 节：端到端请求记录覆盖导入对话框和日历" },
+    { "id": "NFR13.6", "status": "OK", "target": "security-design 第 4 节：calendar 和 import 文案加入词语检查，月汇总范围说明始终渲染" },
+    { "id": "NFR10.7", "status": "OK", "target": "security-design 第 6 节：解析、检查、汇总、裁剪都在 packages/domain，不用浏览器接口，边界 lint 不变" },
+    { "id": "NFR4.6", "status": "OK", "target": "security-design 第 7 节：对话框焦点、aria-live 进度只在节点处变化、日历表格和方向键、axe 扫描" },
+    { "id": "NFR11.8", "status": "OK", "target": "security-design 第 8 节：import 和 calendar 文案键一致、整句插值和复数、模板固定英文列名和 BOM 测试" },
+    { "id": "NFR9.5", "status": "OK", "target": "security-design 第 6 节：只用 U1 支持的浏览器能力，不用 File System Access API，跨浏览器工作流加入用例" },
+    { "id": "NFR14.6", "status": "OK", "target": "security-design 第 9 节：覆盖率门槛、R1 至 R10 和 T1 至 T17 的测试、黄金测试不改" }
+  ]
+}

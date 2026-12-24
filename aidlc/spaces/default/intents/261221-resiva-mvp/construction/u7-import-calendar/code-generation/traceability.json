@@ -1,0 +1,28 @@
+{
+  "stage": "code-generation",
+  "unit": "u7-import-calendar",
+  "upstream_ids": ["AC3.9.1", "AC3.9.2", "AC3.9.3", "AC4.10.1", "AC4.10.2", "NFR6.24", "NFR6.23", "NFR2.20", "NFR8.13", "NFR6.25", "NFR6.26", "NFR7.6", "NFR5.6", "NFR2.18", "NFR2.19", "NFR8.12", "NFR3.9", "NFR12.8", "NFR8.14", "NFR1.7", "NFR13.6"],
+  "coverage": [
+    { "id": "AC3.9.1", "status": "OK", "target": "packages/domain/src/import/template.ts" },
+    { "id": "AC3.9.2", "status": "OK", "target": "apps/web/src/features/import/ImportPreview.tsx" },
+    { "id": "AC3.9.3", "status": "OK", "target": "packages/persistence/src/dataTransaction.ts" },
+    { "id": "AC4.10.1", "status": "OK", "target": "apps/web/src/features/calendar/DayCell.tsx" },
+    { "id": "AC4.10.2", "status": "OK", "target": "packages/domain/src/engine/calendar.ts" },
+    { "id": "NFR6.24", "status": "OK", "target": "packages/persistence/test/import-u7.test.ts" },
+    { "id": "NFR6.23", "status": "OK", "target": "apps/web/src/features/import/useImportCheck.ts" },
+    { "id": "NFR2.20", "status": "OK", "target": "packages/domain/src/import/overlapIndex.ts" },
+    { "id": "NFR8.13", "status": "OK", "target": "packages/persistence/src/dataTransaction.ts" },
+    { "id": "NFR6.25", "status": "OK", "target": "apps/web/src/features/calendar/useCalendarData.ts" },
+    { "id": "NFR6.26", "status": "OK", "target": "apps/web/src/features/import/ImportPreview.tsx" },
+    { "id": "NFR7.6", "status": "OK", "target": "packages/domain/src/import/csvParser.ts" },
+    { "id": "NFR5.6", "status": "OK", "target": "apps/web/e2e/import-calendar.spec.ts" },
+    { "id": "NFR2.18", "status": "OK", "target": "apps/web/src/features/import/readCsvFile.ts" },
+    { "id": "NFR2.19", "status": "OK", "target": "packages/domain/test/import/csvParser.test.ts" },
+    { "id": "NFR8.12", "status": "OK", "target": "packages/persistence/test/import-u7.test.ts" },
+    { "id": "NFR3.9", "status": "OK", "target": "apps/web/src/features/import/ImportCheckProgress.test.tsx" },
+    { "id": "NFR12.8", "status": "OK", "target": "apps/web/src/lib/logErrorCode.ts" },
+    { "id": "NFR8.14", "status": "OK", "target": "packages/domain/test/calendar-u7.test.ts" },
+    { "id": "NFR1.7", "status": "OK", "target": "apps/web/e2e/import-calendar.spec.ts" },
+    { "id": "NFR13.6", "status": "OK", "target": "packages/i18n/test/i18n.test.ts" }
+  ]
+}
