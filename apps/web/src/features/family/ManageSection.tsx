@@ -143,7 +143,19 @@ function DeleteBody({
                 {t(`manage.${key}`, { count: preview.summary[key] })}
               </li>
             ))}
+            {preview.summary.plannedParticipations > 0 ? (
+              <li data-testid="delete-summary-plannedParticipations">
+                {t('manage.plannedParticipations', {
+                  count: preview.summary.plannedParticipations,
+                })}
+              </li>
+            ) : null}
           </ul>
+          {preview.summary.plannedTripsRemoved > 0 ? (
+            <p className="mt-2 font-medium" data-testid="delete-summary-plannedTrips">
+              {t('manage.plannedTripsRemoved', { count: preview.summary.plannedTripsRemoved })}
+            </p>
+          ) : null}
           <p className="mt-2 font-medium" data-testid="delete-summary-trips">
             {t('manage.tripsRemoved', { count: preview.summary.tripsRemoved })}
           </p>

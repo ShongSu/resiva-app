@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ResivaDb, openDatabase } from '../src';
+import { MIGRATION_V2, ResivaDb, openDatabase } from '../src';
 import { FIXED_NOW } from './helpers';
 
 const PERSON_ID = '00000000-0000-4000-8000-000000000001';
@@ -73,7 +73,7 @@ describe('数据格式升级：版本 1 到版本 2（T22）', () => {
   it('已有数据全部保留，三张新表存在，schemaVersion 改为 2', async () => {
     const name = newName();
     await seedVersion1(name);
-    const v2 = await openDatabase({ name, now: FIXED_NOW });
+    const v2 = await openDatabase({ name, migrations: [MIGRATION_V2], now: FIXED_NOW });
     expect(v2.verno).toBe(2);
     expect(await v2.people.count()).toBe(1);
     expect((await v2.people.get(PERSON_ID))?.nickname).toBe('Test Mom');
@@ -96,8 +96,8 @@ describe('数据格式升级：版本 1 到版本 2（T22）', () => {
   it('升级后再次打开不再改动数据，也不重复建立 Household', async () => {
     const name = newName();
     await seedVersion1(name);
-    (await openDatabase({ name, now: FIXED_NOW })).close();
-    const again = await openDatabase({ name, now: FIXED_NOW });
+    (await openDatabase({ name, migrations: [MIGRATION_V2], now: FIXED_NOW })).close();
+    const again = await openDatabase({ name, migrations: [MIGRATION_V2], now: FIXED_NOW });
     expect(await again.households.count()).toBe(1);
     expect(await again.people.count()).toBe(1);
     again.close();
@@ -106,7 +106,7 @@ describe('数据格式升级：版本 1 到版本 2（T22）', () => {
   it('版本 2 的数据库被只登记版本 1 的实例打开：记录 Dexie 的实际行为', async () => {
     const name = newName();
     await seedVersion1(name);
-    const v2 = await openDatabase({ name, now: FIXED_NOW });
+    const v2 = await openDatabase({ name, migrations: [MIGRATION_V2], now: FIXED_NOW });
     await v2.documents.add({
       id: '00000000-0000-4000-8000-000000000020',
       profileId: PERSON_ID,
@@ -137,7 +137,7 @@ describe('数据格式升级：版本 1 到版本 2（T22）', () => {
     warn.mockRestore();
 
     // 打开之后，数据库本身仍是版本 2，新表里的数据没有丢。
-    const reopened = await openDatabase({ name, now: FIXED_NOW });
+    const reopened = await openDatabase({ name, migrations: [MIGRATION_V2], now: FIXED_NOW });
     expect(reopened.verno).toBe(2);
     expect(await reopened.documents.count()).toBe(1);
     reopened.close();
@@ -152,7 +152,7 @@ describe('数据格式升级：版本 1 到版本 2（T22）', () => {
     await holder.open();
 
     const onBlocked = vi.fn();
-    const upgrading = openDatabase({ name, onBlocked, now: FIXED_NOW });
+    const upgrading = openDatabase({ name, migrations: [MIGRATION_V2], onBlocked, now: FIXED_NOW });
     await vi.waitFor(() => expect(onBlocked).toHaveBeenCalled());
     holder.close();
     const v2 = await upgrading;

@@ -5,6 +5,7 @@ import type {
   EvaluationCounts,
   EvaluationStatus,
   MissingInfo,
+  PersonFactsSnapshot,
   RuleEvaluation,
   RuleId,
 } from '../contracts';
@@ -46,6 +47,23 @@ export function buildEvaluation(args: BuildArgs): RuleEvaluation {
       ...(args.firstFiveYearsEnd ? { firstFiveYearsEnd: args.firstFiveYearsEnd } : {}),
     },
   };
+}
+
+/**
+ * 将来的日子带来的假设。普通计算：晚于 knownThrough 的日子是未知（FUTURE_UNKNOWN）。
+ * 投影（U5）：计划之外按在加拿大（OUTSIDE_PLAN_IN_CANADA）；有进行中的出行时将来仍是未知，两个都给。
+ */
+export function futureAssumptions(
+  snapshot: PersonFactsSnapshot,
+  projection: boolean,
+  hasFutureDays: boolean,
+): AssumptionCode[] {
+  if (!hasFutureDays) return [];
+  if (!projection) return ['FUTURE_UNKNOWN'];
+  const ongoing = snapshot.participations.some(
+    (participation) => participation.returnDate === null,
+  );
+  return ongoing ? ['OUTSIDE_PLAN_IN_CANADA', 'FUTURE_UNKNOWN'] : ['OUTSIDE_PLAN_IN_CANADA'];
 }
 
 /** 未知日子里用户能补充记录的部分，每段一条 COVERAGE_GAP（将来的日子不列）。 */

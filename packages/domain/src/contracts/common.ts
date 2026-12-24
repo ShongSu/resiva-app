@@ -26,6 +26,8 @@ export const DOMAIN_ERROR_CODES = [
   'NEWER_BACKUP_VERSION',
   'FILE_TOO_LARGE',
   'CONVERSION_ALREADY_DONE',
+  /** U5：计划数量已达上限（200 条），新建被拒绝；编辑不受限。 */
+  'LIMIT_REACHED',
 ] as const;
 
 export type DomainErrorCode = (typeof DOMAIN_ERROR_CODES)[number];

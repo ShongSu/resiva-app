@@ -152,6 +152,122 @@ describe('restricted engine names', () => {
   );
 });
 
+const PLANNER_NAMES = [
+  'comparePlan',
+  'findEarliestMetDate',
+  'findLatestReturnDate',
+  'planScenario',
+  'preparePlan',
+  'missingInfoForCell',
+];
+const PLANNER_FILES = new Set([
+  'features/planner/PlannerProvider.tsx',
+  'features/planner/planner.worker.ts',
+  'features/planner/plannerRunner.ts',
+]);
+const PLANNER_FEATURE_FILE = 'apps/web/src/features/planner/PlannerPanel.tsx';
+
+describe('planner guards', () => {
+  it(
+    'reports importing a planner function in an ordinary component',
+    { timeout: SLOW },
+    async () => {
+      for (const name of PLANNER_NAMES) {
+        const messages = await lint(
+          `import { ${name} } from '@resiva/domain';\nexport const f = ${name};\n`,
+          PLANNER_FEATURE_FILE,
+        );
+        expect(
+          messages.some((m) => m.ruleId === 'no-restricted-imports'),
+          name,
+        ).toBe(true);
+      }
+    },
+  );
+
+  it('lets the three planner files import planner functions', { timeout: SLOW }, async () => {
+    for (const file of PLANNER_FILES) {
+      const messages = await lint(
+        "import { comparePlan, planScenario } from '@resiva/domain';\nexport const f = [comparePlan, planScenario];\n",
+        `apps/web/src/${file}`,
+      );
+      expect(messages, file).toEqual([]);
+    }
+  });
+
+  it('reports evaluatePrResidency and dexie in the planner files', { timeout: SLOW }, async () => {
+    const engine = await lint(
+      "import { evaluatePrResidency } from '@resiva/domain';\nexport const f = evaluatePrResidency;\n",
+      'apps/web/src/features/planner/plannerRunner.ts',
+    );
+    expect(engine.some((m) => m.ruleId === 'no-restricted-imports')).toBe(true);
+    const dexie = await lint(
+      "import Dexie from 'dexie';\nexport const d = Dexie;\n",
+      'apps/web/src/features/planner/PlannerProvider.tsx',
+    );
+    expect(dexie.some((m) => m.ruleId === 'no-restricted-imports')).toBe(true);
+  });
+
+  it('keeps the clock ban in the planner files', { timeout: SLOW }, async () => {
+    const messages = await lint(
+      'export const now = Date.now();\n',
+      'apps/web/src/features/planner/planner.worker.ts',
+    );
+    expect(messages.map((m) => m.message).join(' ')).toContain('Date.now()');
+  });
+
+  it('keeps the planner ban in CalculationProvider.tsx', { timeout: SLOW }, async () => {
+    const messages = await lint(
+      "import { comparePlan } from '@resiva/domain';\nexport const f = comparePlan;\n",
+      'apps/web/src/app/CalculationProvider.tsx',
+    );
+    expect(messages.some((m) => m.ruleId === 'no-restricted-imports')).toBe(true);
+  });
+
+  it('keeps the planner functions out of the engine paths entry', { timeout: SLOW }, async () => {
+    const config = (await eslint.calculateConfigForFile(join(ROOT, FEATURE_FILE))) as unknown as {
+      rules: Record<string, [string, { paths?: Array<{ importNames?: string[] }> }]>;
+    };
+    const paths = config.rules['no-restricted-imports']?.[1].paths ?? [];
+    expect([...(paths[1]?.importNames ?? [])].sort()).toEqual([...PLANNER_NAMES].sort());
+  });
+
+  it('calls planner functions only in the three planner files', () => {
+    const callers = new Set<string>();
+    for (const file of sourceFiles(WEB_SRC)) {
+      const text = readFileSync(file, 'utf8');
+      const name = relative(WEB_SRC, file).split(sep).join('/');
+      for (const planner of PLANNER_NAMES) {
+        if (new RegExp(`\\b${planner}\\s*\\(`).test(text)) callers.add(name);
+      }
+    }
+    for (const caller of callers) expect(PLANNER_FILES.has(caller), caller).toBe(true);
+    expect(callers.has('features/planner/plannerRunner.ts')).toBe(true);
+  });
+
+  it('keeps planning terms out of CalculationProvider.tsx', () => {
+    const text = readFileSync(join(WEB_SRC, 'app', 'CalculationProvider.tsx'), 'utf8');
+    for (const term of [
+      'planned',
+      'projection',
+      'PlannerRepository',
+      'listPlannedTrips',
+      ...PLANNER_NAMES,
+    ]) {
+      expect(text, term).not.toContain(term);
+    }
+  });
+
+  it('keeps the planner files free of evaluate* calls', () => {
+    for (const file of PLANNER_FILES) {
+      const text = readFileSync(join(WEB_SRC, file), 'utf8');
+      for (const engine of ENGINE_NAMES) {
+        expect(new RegExp(`\\b${engine}\\b`).test(text), `${file} ${engine}`).toBe(false);
+      }
+    }
+  });
+});
+
 function sourceFiles(dir: string): string[] {
   const found: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

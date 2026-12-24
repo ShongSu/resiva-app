@@ -6,6 +6,7 @@ import { Button } from '@resiva/ui';
 import { useCurrentPerson } from '../../app/AppContext';
 import { TABLE_QUERY, useMediaQuery } from '../../lib/useMediaQuery';
 import { useLanguage } from '../../lib/useLanguage';
+import { ImportCsvButton } from '../import/ImportCsvButton';
 import { TripCardList } from './TripCardList';
 import { TripDeleteDialog } from './TripDeleteDialog';
 import {
@@ -140,10 +141,13 @@ export function ActualTripsTab({
     <section className="grid gap-4" data-testid="trips-actual-tab">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">{t('trips.actualTab')}</h2>
-        <Button data-testid="trips-add-button" onClick={() => setForm({})}>
-          <Plus aria-hidden="true" />
-          {t('trips.add')}
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <ImportCsvButton />
+          <Button data-testid="trips-add-button" onClick={() => setForm({})}>
+            <Plus aria-hidden="true" />
+            {t('trips.add')}
+          </Button>
+        </div>
       </div>
       <TripFilters state={filters} onChange={onFiltersChange} baseItems={base.items ?? []} />
       <TripSearchBox value={filters.search} onChange={(search) => onFiltersChange({ search })} />

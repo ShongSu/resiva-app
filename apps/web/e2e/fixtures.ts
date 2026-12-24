@@ -33,6 +33,14 @@ export const SHARED_TRIP = {
   dadEditedReturn: '2026-08-16',
 } as const;
 
+/** U5：一条未来的共享计划和一条已结束的计划（今天是 2026-12-21），同样不得出现在任何请求里。 */
+export const FUTURE_PLAN = {
+  departure: '2027-03-01',
+  returnDate: '2027-03-20',
+  purpose: 'Spring plan',
+} as const;
+export const PAST_PLAN = { departure: '2026-11-02', returnDate: '2026-11-12' } as const;
+
 /** U4：两份虚构证件（今天是 2026-12-21），同样不得出现在任何请求里。 */
 export const EXPIRED_PASSPORT = {
   type: 'passport',
@@ -46,6 +54,41 @@ export const SOON_PR_CARD = {
 } as const;
 /** 距今天 206 天：默认 180 天范围里看不到，365 天范围里看得到。 */
 export const LATER_OTHER = { type: 'other', expiry: '2027-07-15', nickname: 'Old permit' } as const;
+
+/**
+ * U7：导入文件 `e2e/data/import-t2.csv`（规格 T2）里的昵称、日期和备注，以及导入前要先录入的两次已有出行；
+ * 同样不得出现在任何请求里。
+ */
+export const IMPORT_EXISTING_MOM_TRIP = {
+  departure: '2026-03-01',
+  returnDate: '2026-03-10',
+} as const;
+export const IMPORT_EXISTING_DAD_TRIP = {
+  departure: '2026-04-01',
+  returnDate: '2026-04-10',
+} as const;
+export const IMPORT_FILE_VALUES: ReadonlyArray<string> = [
+  'Nobody Here',
+  'Test holiday',
+  'Test note',
+  '2025-12-20',
+  '2026-01-05',
+  '2026-02-01',
+  '2026-02-05',
+  '2026-02-10',
+  '2026-03-10',
+  '2026-04-01',
+  '2026-04-05',
+  '2026-04-08',
+  '2026-04-10',
+  '2026-05-01',
+  '2026-05-05',
+  '2026-05-10',
+  '2026-05-15',
+  '2026/05/20',
+  '2026-05-20',
+  '2026-05-25',
+];
 
 /** 不得出现在任何请求网址或请求体里的测试数据（NFR5.1）。 */
 export const SENSITIVE_VALUES: ReadonlyArray<string> = [
@@ -68,6 +111,12 @@ export const SENSITIVE_VALUES: ReadonlyArray<string> = [
   SHARED_TRIP.purpose,
   SHARED_TRIP.editedReturn,
   SHARED_TRIP.dadEditedReturn,
+  FUTURE_PLAN.departure,
+  FUTURE_PLAN.returnDate,
+  FUTURE_PLAN.purpose,
+  PAST_PLAN.departure,
+  PAST_PLAN.returnDate,
+  ...IMPORT_FILE_VALUES,
 ];
 
 export interface RecordedRequest {
@@ -159,6 +208,16 @@ export { expect };
 
 /** axe 扫描当前页面：不允许 serious 或 critical 级别的问题（NFR4.1）。 */
 export async function expectNoSeriousA11yIssues(page: Page, label: string): Promise<void> {
+  // 先等正在进行的 CSS 过渡（按钮的 transition-colors）结束：过渡中途的颜色不是用户最终看到的颜色，
+  // 会让对比度检查时过时不过。
+  await page.evaluate(async () => {
+    // 无限循环的动画（如加载图标）永远不会结束，不等。
+    const finite = document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
+    // 被打断的过渡会以 AbortError 结束，同样算结束。
+    await Promise.allSettled(finite.map((animation) => animation.finished));
+  });
   const results = await new AxeBuilder({ page }).analyze();
   const serious = results.violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')

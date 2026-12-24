@@ -7,8 +7,12 @@ export type ErrorCode =
   | 'STORAGE_WRITE_FAILED'
   | 'VERSION_CHANGE'
   | 'ENGINE_ERROR'
+  | 'PLANNER_FAILED'
   | 'RENDER_ERROR'
-  | 'CHUNK_LOAD_FAILED';
+  | 'CHUNK_LOAD_FAILED'
+  | 'IMPORT_READ_FAILED'
+  | 'IMPORT_FAILED'
+  | 'CALENDAR_FAILED';
 
 export function logErrorCode(code: ErrorCode): void {
   console.error(`RESIVA_ERROR ${code}`);

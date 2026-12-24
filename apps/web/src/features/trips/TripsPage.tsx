@@ -7,7 +7,8 @@ import { cn } from '@resiva/ui';
 import { useCurrentPerson } from '../../app/AppContext';
 import { PersonSwitcher } from '../people/PersonSwitcher';
 import { ActualTripsTab } from './ActualTripsTab';
-import { ComingSoonPanel } from './ComingSoonPanel';
+import { PlannedTripsTab } from '../planner/PlannedTripsTab';
+import { CalendarTab } from '../calendar/CalendarTab';
 import { DEFAULT_TRIP_FILTERS, type TripFilterState } from './TripFilters';
 
 type TripTab = 'actual' | 'planned' | 'calendar';
@@ -20,7 +21,7 @@ const TABS: ReadonlyArray<{ id: TripTab; label: string; icon: LucideIcon }> = [
 
 /**
  * 出行区域（functional-spec WF4）：三个标签，图标加文字；URL 里只有 tab 一个参数。
- * "计划"和"日历"只有说明。筛选和搜索条件放在这个页面的内存里：切换标签时保留，刷新后回到默认。
+ * "计划"标签由 U5 的 PlannedTripsTab 负责，"日历"标签由 U7 的 CalendarTab 负责。筛选和搜索条件放在这个页面的内存里：切换标签时保留，刷新后回到默认。
  */
 export function TripsPage() {
   const { t } = useTranslation();
@@ -81,8 +82,10 @@ export function TripsPage() {
             onFiltersChange={(patch) => setFilters((current) => ({ ...current, ...patch }))}
             focusTripId={focusTripId}
           />
+        ) : tab === 'planned' ? (
+          <PlannedTripsTab />
         ) : (
-          <ComingSoonPanel tab={tab} />
+          <CalendarTab />
         )}
       </div>
     </div>

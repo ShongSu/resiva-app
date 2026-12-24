@@ -41,6 +41,10 @@ export default defineConfig({
     target: ['es2022', 'chrome111', 'edge111', 'firefox114', 'safari16.4'],
     assetsInlineLimit: 0,
   },
+  // 规划 Worker 以模块格式打包，文件名带哈希并进入预缓存（infrastructure-specification）。
+  worker: {
+    format: 'es',
+  },
   preview: {
     port: 4173,
     strictPort: true,

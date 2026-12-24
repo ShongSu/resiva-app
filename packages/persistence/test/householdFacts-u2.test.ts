@@ -384,6 +384,8 @@ describe('永久删除（U2 存储）', () => {
       documents: 1,
       participations: 1,
       tripsRemoved: 1,
+      plannedParticipations: 0,
+      plannedTripsRemoved: 0,
     });
     expect(storage.events.length).toBe(eventsBefore);
     expect((await countEightTables(storage, dad)).people).toBe(1);

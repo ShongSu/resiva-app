@@ -31,7 +31,7 @@ import { numbersVisible, OfficialLink, ruleDefinitionOf } from './ruleParts';
 export type CardKind = 'pr' | 'citizenship';
 export type CardStateKey = EvaluationStatus | 'needs-manual-review';
 
-const STATE_ICONS: Record<CardStateKey, LucideIcon> = {
+export const STATE_ICONS: Record<CardStateKey, LucideIcon> = {
   met: CheckCircle2,
   'met-with-unconfirmed': CheckCircle2,
   'below-target': AlertTriangle,
@@ -43,7 +43,7 @@ const STATE_ICONS: Record<CardStateKey, LucideIcon> = {
   'cannot-calculate': AlertCircle,
 };
 
-const STATE_TONES: Partial<Record<CardStateKey, string>> = {
+export const STATE_TONES: Partial<Record<CardStateKey, string>> = {
   met: 'text-emerald-700 dark:text-emerald-300',
   'met-with-unconfirmed': 'text-emerald-700 dark:text-emerald-300',
   'below-target': 'text-amber-800 dark:text-amber-300',

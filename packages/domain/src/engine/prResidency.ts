@@ -21,7 +21,7 @@ import {
 } from '../contracts';
 import { isPermanentResident } from './days';
 import { decide } from './decide';
-import { buildEvaluation, coverageGaps } from './evaluation';
+import { buildEvaluation, coverageGaps, futureAssumptions } from './evaluation';
 import { PR_RULE_ID, PR_RULE_VERSION, PR_TARGET_DAYS } from './rules';
 import { scanWindow } from './scan';
 
@@ -42,6 +42,11 @@ export function findPrStartDate(snapshot: PersonFactsSnapshot): IsoDate | null {
 /** 首五年截止日：PR 获批日期的"五年后同一天"的前一天。 */
 export function firstFiveYearsEndDate(prStartDate: IsoDate): IsoDate {
   return addDays(sameDayYearsAfter(prStartDate, 5), -1);
+}
+
+/** 内部入口：输入已经校验过（规划只在需要某一格的完整说明时调用，不再重复校验）。 */
+export function evaluatePrValidated(input: EvaluationInput): RuleEvaluation {
+  return evaluateValidated(input);
 }
 
 function evaluateValidated(input: EvaluationInput): RuleEvaluation {
@@ -85,9 +90,12 @@ function evaluateValidated(input: EvaluationInput): RuleEvaluation {
   const firstFiveYearsEnd = firstFiveYearsEndDate(prStartDate);
   const isFirstFiveYears = compareIsoDate(evaluationDate, firstFiveYearsEnd) <= 0;
   const range: DateRange = isFirstFiveYears ? { from: prStartDate, to: calcTo } : prWindow;
+  const projection = input.options?.projection === true;
   const scan = scanWindow(snapshot, range, {
     rule: 'pr',
     ...(knownThrough !== undefined ? { knownThrough } : {}),
+    ...(projection ? { projection: true } : {}),
+    ...(input.options?.planned !== undefined ? { planned: input.options.planned } : {}),
   });
   const remainingDays = isFirstFiveYears
     ? toDayNumber(firstFiveYearsEnd) - toDayNumber(evaluationDate) + 1
@@ -111,7 +119,7 @@ function evaluateValidated(input: EvaluationInput): RuleEvaluation {
   const hasFutureDays = knownThrough !== undefined && compareIsoDate(range.to, knownThrough) > 0;
   const assumptions: AssumptionCode[] = [
     ...baseAssumptions,
-    ...(hasFutureDays ? (['FUTURE_UNKNOWN'] as const) : []),
+    ...futureAssumptions(snapshot, projection, hasFutureDays),
     ...(isFirstFiveYears ? (['FUTURE_IN_CANADA'] as const) : []),
   ];
 

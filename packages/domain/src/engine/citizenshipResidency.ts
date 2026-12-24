@@ -14,7 +14,7 @@ import {
   type RuleEvaluation,
 } from '../contracts';
 import { decide } from './decide';
-import { buildEvaluation, coverageGaps } from './evaluation';
+import { buildEvaluation, coverageGaps, futureAssumptions } from './evaluation';
 import { findPrStartDate } from './prResidency';
 import {
   CITIZENSHIP_PRE_PR_CAP_HALF_DAYS,
@@ -44,13 +44,21 @@ export function isManualReview(evaluation: RuleEvaluation): boolean {
 }
 
 /** 类别为"其他"的入籍排除期只要与窗口相交，就要人工确认（Q4）。 */
-function hasComplexExclusion(snapshot: PersonFactsSnapshot, window: DateRange): boolean {
+export function hasComplexExclusion(
+  snapshot: Pick<PersonFactsSnapshot, 'exclusionPeriods'>,
+  window: DateRange,
+): boolean {
   return snapshot.exclusionPeriods.some(
     (period) =>
       period.exclusionType === 'other' &&
       compareIsoDate(period.startDate, window.to) <= 0 &&
       (period.endDate === null || compareIsoDate(period.endDate, window.from) >= 0),
   );
+}
+
+/** 内部入口：输入已经校验过（规划只在需要某一格的完整说明时调用，不再重复校验）。 */
+export function evaluateCitizenshipValidated(input: EvaluationInput): RuleEvaluation {
+  return evaluateValidated(input);
 }
 
 function evaluateValidated(input: EvaluationInput): RuleEvaluation {
@@ -91,9 +99,12 @@ function evaluateValidated(input: EvaluationInput): RuleEvaluation {
     });
   }
 
+  const projection = input.options?.projection === true;
   const scan = scanWindow(snapshot, window, {
     rule: 'citizenship',
     ...(knownThrough !== undefined ? { knownThrough } : {}),
+    ...(projection ? { projection: true } : {}),
+    ...(input.options?.planned !== undefined ? { planned: input.options.planned } : {}),
   });
   const preCapped = Math.min(scan.preDays, CITIZENSHIP_PRE_PR_CAP_HALF_DAYS);
   const prHalf = scan.prDays * 2;
@@ -119,7 +130,7 @@ function evaluateValidated(input: EvaluationInput): RuleEvaluation {
   const hasFutureDays = knownThrough !== undefined && compareIsoDate(window.to, knownThrough) > 0;
   const assumptions: AssumptionCode[] = [
     ...baseAssumptions,
-    ...(hasFutureDays ? (['FUTURE_UNKNOWN'] as const) : []),
+    ...futureAssumptions(snapshot, projection, hasFutureDays),
   ];
 
   // 第 3 步：复杂情况（类别为"其他"的排除期）→ 需要人工确认，不给结论，但 counts 照常计算。

@@ -152,7 +152,27 @@ function checkPrecache(problems) {
   for (const file of listFiles(DIST).filter(shouldBePrecached)) {
     if (!revisions.has(file)) problems.push(`sw.js: ${file} is not in the precache manifest`);
   }
+  checkPlannerWorker(revisions, problems);
   return revisions.size;
+}
+
+/**
+ * 规划 Worker（U5）：源文件存在时，构建出的带哈希的 Worker 文件（planner.worker 开头）
+ * 必须存在，并且在预缓存清单里（离线也能对比）。跨源网址已在上面逐项检查。
+ */
+function checkPlannerWorker(revisions, problems) {
+  const source = join(ROOT, 'apps', 'web', 'src', 'features', 'planner', 'planner.worker.ts');
+  if (!existsSync(source)) return;
+  const built = listFiles(DIST).filter((file) => /(^|\/)planner\.worker[^/]*\.js$/.test(file));
+  if (built.length === 0) {
+    problems.push('dist: the planner worker file (planner.worker*.js) was not built');
+    return;
+  }
+  for (const file of built) {
+    if (!revisions.has(file)) {
+      problems.push(`sw.js: planner worker ${file} is not in the precache manifest`);
+    }
+  }
 }
 
 function main() {

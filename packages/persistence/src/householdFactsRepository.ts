@@ -12,7 +12,6 @@ import {
   TripSchema,
   err,
   findRangeOverlap,
-  findTripParticipantIssues,
   ok,
   planTripChange,
   toTripChangePreview,
@@ -38,7 +37,6 @@ import {
   type SpecialRecordKind,
   type Id,
   type IsoDate,
-  type OtherParticipation,
   type PersonFactsSnapshot,
   type PersonInput,
   type PersonProfile,
@@ -49,7 +47,6 @@ import {
   type TripChange,
   type TripChangePreview,
   type TripFilter,
-  type TripInput,
   type TripListItem,
   type TripParticipation,
   type TripPlanContext,
@@ -61,6 +58,7 @@ import type { ResivaDb } from './db';
 import { defaultNewId } from './db';
 import { guardStorage } from './errors';
 import { parseRow, parseRows, withoutUndefined } from './rows';
+import { createTripWriteCore } from './tripWrite';
 
 /**
  * 契约 C1 的 Dexie 实现（U1 子集）。每个写方法：先校验 → 在一个 rw 事务里写入 →
@@ -88,6 +86,7 @@ export function createHouseholdFactsRepository(
 ): HouseholdFactsRepository {
   const { db, bus, today, now } = deps;
   const newId = deps.newId ?? defaultNewId;
+  const { loadPlanContext, writeTripInTx } = createTripWriteCore({ db, today, now, newId });
 
   function publish(kind: DataChangeKind, profileIds: ReadonlyArray<Id>): void {
     bus.publish({ kind, profileIds: [...new Set(profileIds)], occurredAt: now() });
@@ -134,43 +133,6 @@ export function createHouseholdFactsRepository(
   async function participationsOf(profileId: Id): Promise<TripParticipation[]> {
     const rows = await db.tripParticipations.where('profileId').equals(profileId).toArray();
     return parseRows(TripParticipationSchema, rows);
-  }
-
-  /**
-   * 为 planTripChange、findTripParticipantIssues 查好所需数据（事务内调用）：
-   * 人员一次 bulkGet，这些人的全部参与记录一次 anyOf 查询，不按人逐次查询。
-   */
-  async function loadPlanContext(ids: ReadonlyArray<Id>): Promise<TripPlanContext> {
-    const unique = [...new Set(ids)];
-    const people = await db.people.bulkGet(unique);
-    const knownProfileIds = new Set<Id>();
-    const archivedProfileIds = new Set<Id>();
-    for (const row of people) {
-      if (row === undefined) continue;
-      const person = parseRow(PersonProfileSchema, row);
-      knownProfileIds.add(person.id);
-      if (person.archived) archivedProfileIds.add(person.id);
-    }
-    const rows = parseRows(
-      TripParticipationSchema,
-      await db.tripParticipations.where('profileId').anyOf(unique).toArray(),
-    );
-    const byProfile = new Map<Id, OtherParticipation[]>();
-    for (const row of rows) {
-      const list = byProfile.get(row.profileId) ?? [];
-      list.push({
-        tripId: row.tripId,
-        departureDate: row.departureDate,
-        returnDate: row.returnDate,
-      });
-      byProfile.set(row.profileId, list);
-    }
-    return {
-      today: today(),
-      archivedProfileIds,
-      knownProfileIds,
-      otherParticipationsByProfile: byProfile,
-    };
   }
 
   async function tripWithParticipations(tripId: Id): Promise<TripWithParticipations | null> {
@@ -234,16 +196,40 @@ export function createHouseholdFactsRepository(
     summary: DeletePersonSummary;
     tripIds: Id[];
     otherProfileIds: Id[];
+    plannedTripIds: Id[];
+    plannedOtherProfileIds: Id[];
   }> {
-    const [statusPeriods, coveragePeriods, ruleExceptions, exclusionPeriods, documents, own] =
-      await Promise.all([
-        db.statusPeriods.where('profileId').equals(profileId).count(),
-        db.coveragePeriods.where('profileId').equals(profileId).count(),
-        db.ruleExceptions.where('profileId').equals(profileId).count(),
-        db.exclusionPeriods.where('profileId').equals(profileId).count(),
-        db.documents.where('profileId').equals(profileId).count(),
-        participationsOf(profileId),
-      ]);
+    const [
+      statusPeriods,
+      coveragePeriods,
+      ruleExceptions,
+      exclusionPeriods,
+      documents,
+      own,
+      plannedOwn,
+    ] = await Promise.all([
+      db.statusPeriods.where('profileId').equals(profileId).count(),
+      db.coveragePeriods.where('profileId').equals(profileId).count(),
+      db.ruleExceptions.where('profileId').equals(profileId).count(),
+      db.exclusionPeriods.where('profileId').equals(profileId).count(),
+      db.documents.where('profileId').equals(profileId).count(),
+      participationsOf(profileId),
+      // 计划参与记录只取 plannedTripId，坏行不影响数量（读出宽松）。
+      db.plannedParticipations.where('profileId').equals(profileId).toArray(),
+    ]);
+    const plannedTripIds = [...new Set(plannedOwn.map((row) => row.plannedTripId))];
+    const plannedRelated =
+      plannedTripIds.length === 0
+        ? []
+        : await db.plannedParticipations.where('plannedTripId').anyOf(plannedTripIds).toArray();
+    const plannedTripsWithOthers = new Set(
+      plannedRelated.filter((row) => row.profileId !== profileId).map((row) => row.plannedTripId),
+    );
+    const plannedOtherProfileIds = [
+      ...new Set(
+        plannedRelated.filter((row) => row.profileId !== profileId).map((row) => row.profileId),
+      ),
+    ];
     const tripIds = [...new Set(own.map((participation) => participation.tripId))];
     const related = parseRows(
       TripParticipationSchema,
@@ -260,14 +246,15 @@ export function createHouseholdFactsRepository(
         documents,
         participations: own.length,
         tripsRemoved: tripIds.filter((tripId) => !tripsWithOthers.has(tripId)).length,
+        plannedParticipations: plannedOwn.length,
+        plannedTripsRemoved: plannedTripIds.filter((tripId) => !plannedTripsWithOthers.has(tripId))
+          .length,
       },
       tripIds,
       otherProfileIds: [...new Set(others.map((participation) => participation.profileId))],
+      plannedTripIds,
+      plannedOtherProfileIds,
     };
-  }
-
-  function tripFields(input: TripInput): Pick<Trip, 'purpose' | 'destinations' | 'notes'> {
-    return { purpose: input.purpose, destinations: input.destinations, notes: input.notes };
   }
 
   return {
@@ -449,44 +436,8 @@ export function createHouseholdFactsRepository(
       const tripInput = validated.value;
       return write(
         [db.people, db.trips, db.tripParticipations],
-        async () => {
-          // 先读取并校验全部参与人，通过后才写；校验失败在写入之前返回。
-          const context = await loadPlanContext(tripInput.participants.map((p) => p.profileId));
-          const issues = findTripParticipantIssues(
-            tripInput.participants.map((participant, index) => ({
-              profileId: participant.profileId,
-              dates: {
-                departureDate: participant.departureDate,
-                returnDate: participant.returnDate,
-              },
-              index,
-              isNew: true,
-            })),
-            context,
-            null,
-          );
-          if (issues.length > 0) {
-            return err<TripWithParticipations>(tripIssuesErrorCode(issues), issues);
-          }
-          const timestamp = now();
-          const trip: Trip = withoutUndefined({
-            ...tripFields(tripInput),
-            id: newId(),
-            createdAt: timestamp,
-            updatedAt: timestamp,
-          });
-          const participations: TripParticipation[] = tripInput.participants.map((participant) => ({
-            id: newId(),
-            tripId: trip.id,
-            profileId: participant.profileId,
-            departureDate: participant.departureDate,
-            returnDate: participant.returnDate,
-            ongoing: participant.returnDate === null,
-          }));
-          await db.trips.add(trip);
-          await db.tripParticipations.bulkAdd(participations);
-          return ok({ trip, participations });
-        },
+        // 先读取并校验全部参与人，通过后才写；校验失败在写入之前返回。
+        () => writeTripInTx(tripInput),
         (saved) => ({
           kind: 'trip',
           profileIds: saved.participations.map((participation) => participation.profileId),
@@ -678,9 +629,12 @@ export function createHouseholdFactsRepository(
 
     async deletePerson(id) {
       let affected: Id[] = [id];
-      return write(
+      let plannedAffected: Id[] = [];
+      const result = await write(
         [
           db.people,
+          db.plannedTrips,
+          db.plannedParticipations,
           db.statusPeriods,
           db.coveragePeriods,
           db.ruleExceptions,
@@ -691,8 +645,11 @@ export function createHouseholdFactsRepository(
         ],
         async () => {
           if (!(await readPerson(id))) return notFound<DeletePersonSummary>('id');
-          const { summary, tripIds, otherProfileIds } = await countPersonRecords(id);
+          const { summary, tripIds, otherProfileIds, plannedTripIds, plannedOtherProfileIds } =
+            await countPersonRecords(id);
           affected = [id, ...otherProfileIds];
+          plannedAffected =
+            summary.plannedParticipations > 0 ? [id, ...plannedOtherProfileIds] : [];
           await db.statusPeriods.where('profileId').equals(id).delete();
           await db.coveragePeriods.where('profileId').equals(id).delete();
           await db.ruleExceptions.where('profileId').equals(id).delete();
@@ -704,11 +661,32 @@ export function createHouseholdFactsRepository(
           const stillUsed = new Set(remaining.map((participation) => participation.tripId));
           const emptyTrips = tripIds.filter((tripId) => !stillUsed.has(tripId));
           await db.trips.bulkDelete(emptyTrips);
+          // 计划：删除此人的参与记录，再删除因此没有参与人的计划（默认情景保留）。
+          await db.plannedParticipations.where('profileId').equals(id).delete();
+          const plannedRemaining =
+            plannedTripIds.length === 0
+              ? []
+              : await db.plannedParticipations
+                  .where('plannedTripId')
+                  .anyOf(plannedTripIds)
+                  .toArray();
+          const plannedStillUsed = new Set(plannedRemaining.map((row) => row.plannedTripId));
+          const emptyPlanned = plannedTripIds.filter((tripId) => !plannedStillUsed.has(tripId));
+          await db.plannedTrips.bulkDelete(emptyPlanned);
           await db.people.delete(id);
-          return ok({ ...summary, tripsRemoved: emptyTrips.length });
+          return ok({
+            ...summary,
+            tripsRemoved: emptyTrips.length,
+            plannedTripsRemoved: emptyPlanned.length,
+          });
         },
         () => ({ kind: 'person', profileIds: affected }),
       );
+      // 事务提交后再发计划通知（契约 C3）。
+      if (result.ok && plannedAffected.length > 0) {
+        publish('planned', plannedAffected);
+      }
+      return result;
     },
 
     async saveRuleException(input) {

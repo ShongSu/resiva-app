@@ -1,0 +1,11 @@
+person,departure_date,return_date,destinations,purpose,notes,status
+Test Mom,2025-12-20,2026-01-05,CN;JP,Test holiday,,actual
+Test Dad,2025-12-20,2026-01-05,CN;JP,Test holiday,,actual
+Test Mom,2026-02-01,2026-02-10,CN,,,actual
+Test Dad,2026-02-01,2026-02-05,US,,,actual
+Test Mom,2026-05-01,2026-05-05,FR,,,actual
+Test Dad,2026-05-10,2026-05-15,FR,,Test note,actual
+Test Mom,2026/05/20,2026-05-25,,,,actual
+Nobody Here,2026-05-20,2026-05-25,,,,actual
+Test Mom,2026-03-01,2026-03-10,,,,actual
+Test Dad,2026-04-05,2026-04-08,,,,actual

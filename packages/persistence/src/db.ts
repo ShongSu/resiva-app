@@ -7,7 +7,10 @@ import type {
   Id,
   LocalSettings,
   PersonProfile,
+  PlannedParticipation,
+  PlannedTrip,
   RuleException,
+  Scenario,
   StatusPeriod,
   Trip,
   TripParticipation,
@@ -33,6 +36,9 @@ export class ResivaDb extends Dexie {
   declare ruleExceptions: EntityTable<RuleException, 'id'>;
   declare exclusionPeriods: EntityTable<ExclusionPeriod, 'id'>;
   declare documents: EntityTable<DocumentMetadata, 'id'>;
+  declare scenarios: EntityTable<Scenario, 'id'>;
+  declare plannedTrips: EntityTable<PlannedTrip, 'id'>;
+  declare plannedParticipations: EntityTable<PlannedParticipation, 'id'>;
 
   constructor(name: string = DATABASE_NAME, migrations: ReadonlyArray<Migration> = MIGRATIONS) {
     super(name);

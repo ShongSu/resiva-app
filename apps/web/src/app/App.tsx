@@ -21,6 +21,7 @@ import {
 } from '../lib/theme';
 import { deviceLocalToday } from '../lib/today';
 import { OnboardingFlow } from '../features/onboarding/OnboardingFlow';
+import { PlannerProvider } from '../features/planner/PlannerProvider';
 import { AppContext, usePeopleList, type AppContextValue } from './AppContext';
 import { AppShell } from './AppShell';
 import { CalculationProvider } from './CalculationProvider';
@@ -146,17 +147,19 @@ function ReadyApp({
   return (
     <AppContext.Provider value={value}>
       <CalculationProvider facts={services.facts} bus={services.bus}>
-        {onboarding ? (
-          <OnboardingFlow
-            onComplete={(personId) => {
-              setCurrentPersonId(personId);
-              setOnboarding(false);
-              navigate('/', { replace: true });
-            }}
-          />
-        ) : (
-          <AppShell />
-        )}
+        <PlannerProvider planner={services.planner} facts={services.facts} bus={services.bus}>
+          {onboarding ? (
+            <OnboardingFlow
+              onComplete={(personId) => {
+                setCurrentPersonId(personId);
+                setOnboarding(false);
+                navigate('/', { replace: true });
+              }}
+            />
+          ) : (
+            <AppShell />
+          )}
+        </PlannerProvider>
       </CalculationProvider>
     </AppContext.Provider>
   );

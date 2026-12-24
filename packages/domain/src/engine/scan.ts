@@ -1,5 +1,10 @@
 import { fromDayNumber, toDayNumber, type IsoDate } from '../calendar';
-import type { DateRange, PersonFactsSnapshot, StatusType } from '../contracts';
+import type {
+  DateRange,
+  PersonFactsSnapshot,
+  PlannedParticipationInput,
+  StatusType,
+} from '../contracts';
 import { DayClassifier, isPermanentResident, statusIntervals } from './days';
 import { IntervalCursor, mergeIntervals, type DayInterval } from './intervals';
 
@@ -15,6 +20,10 @@ export interface ScanOptions {
   readonly rule: ScanRule;
   /** 记录到哪天（含）；大于它的日子按未知处理。没传时不裁剪。 */
   readonly knownThrough?: IsoDate;
+  /** U5：晚于 knownThrough 的日子按"计划之外在加拿大"计算；需要同时给 knownThrough。 */
+  readonly projection?: boolean;
+  /** U5：计划行程；计划的整天在外日子按整天在外计算。 */
+  readonly planned?: ReadonlyArray<PlannedParticipationInput>;
 }
 
 export type ExcludedReason = 'exclusion-period' | 'status-gap';
@@ -62,7 +71,7 @@ export class RunCollector {
   }
 }
 
-function periodIntervals(
+export function periodIntervals(
   periods: ReadonlyArray<{ startDate: IsoDate; endDate: IsoDate | null }>,
 ): DayInterval[] {
   return mergeIntervals(
@@ -87,7 +96,10 @@ export function scanWindow(
     options.knownThrough === undefined ? undefined : toDayNumber(options.knownThrough);
   const isCitizenship = options.rule === 'citizenship';
 
-  const classifier = new DayClassifier(snapshot, knownThrough);
+  const classifier = new DayClassifier(snapshot, knownThrough, {
+    ...(options.projection === true ? { projection: true } : {}),
+    ...(options.planned !== undefined ? { planned: options.planned } : {}),
+  });
   const pr = new IntervalCursor(statusIntervals(snapshot, isPermanentResident));
   const protectedPerson = isCitizenship
     ? new IntervalCursor(statusIntervals(snapshot, isProtectedPerson))

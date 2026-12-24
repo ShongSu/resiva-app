@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { StorageFailure } from '@resiva/domain';
 import {
   MIGRATION_V2,
+  MIGRATION_V3,
   ResivaDb,
   applySchema,
   createDataChangeBus,
@@ -19,7 +20,7 @@ describe('persistence: settings', () => {
       language: 'en-CA',
       theme: 'system',
       onboardingCompleted: false,
-      schemaVersion: 2,
+      schemaVersion: 3,
     });
     const saved = await settings.update({ language: 'zh-Hans', theme: 'dark' });
     expect(saved.ok && saved.value).toMatchObject({ language: 'zh-Hans', theme: 'dark' });
@@ -75,7 +76,7 @@ describe('persistence: schema versions and connections', () => {
     const newer = await openDatabase({
       name,
       now: FIXED_NOW,
-      migrations: [MIGRATION_V2, { version: 3, stores: { settings: 'id' } }],
+      migrations: [MIGRATION_V2, MIGRATION_V3, { version: 4, stores: { settings: 'id' } }],
     });
     expect(onVersionChange).toHaveBeenCalledTimes(1);
     expect(old.isOpen()).toBe(false);

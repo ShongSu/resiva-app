@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateSchema, type Id, type IsoDate, type Issue } from './common';
 import {
+  type AssumptionCode,
   CertaintySchema,
   CountryCodeSchema,
   CoveragePeriodSchema,
@@ -96,6 +97,9 @@ export interface DeletePersonSummary {
   readonly documents: number;
   readonly participations: number;
   readonly tripsRemoved: number;
+  /** U5：此人的计划参与记录数，和因此被删除的空计划数。 */
+  readonly plannedParticipations: number;
+  readonly plannedTripsRemoved: number;
 }
 
 export const CoveragePeriodInputSchema = z.object({
@@ -245,21 +249,49 @@ export const PersonFactsSnapshotSchema = z.object({
 });
 export type PersonFactsSnapshot = z.infer<typeof PersonFactsSnapshotSchema>;
 
-export const EvaluationInputSchema = z.object({
-  snapshot: PersonFactsSnapshotSchema,
-  evaluationDate: IsoDateSchema,
-  /**
-   * U4：调用方告诉引擎"记录到哪天为止"（通常是今天的前一天）。大于它的日子一律按未知处理；
-   * 没传时不裁剪（保持 U1 的行为）。引擎是纯函数，自己不读系统日期。
-   */
-  knownThrough: IsoDateSchema.optional(),
-  ruleVersion: z.string().optional(),
-  options: z
-    .object({
-      citizenshipSafetyMarginDays: z.number().int().min(0).optional(),
-    })
-    .optional(),
-});
+/**
+ * U5：一个人在一条计划里的日期（C2 `options.planned` 和规划计算的输入）。
+ * 返回日期不早于离开日期；整天在外的日子是两者之间的日子。
+ */
+export const PlannedParticipationInputSchema = z
+  .object({
+    profileId: IdSchema,
+    plannedDepartureDate: IsoDateSchema,
+    plannedReturnDate: IsoDateSchema,
+  })
+  .refine((value) => value.plannedReturnDate >= value.plannedDepartureDate, {
+    path: ['plannedReturnDate'],
+    message: 'RETURN_BEFORE_DEPARTURE',
+  });
+export type PlannedParticipationInput = z.infer<typeof PlannedParticipationInputSchema>;
+
+export const EvaluationInputSchema = z
+  .object({
+    snapshot: PersonFactsSnapshotSchema,
+    evaluationDate: IsoDateSchema,
+    /**
+     * U4：调用方告诉引擎"记录到哪天为止"（通常是今天的前一天）。大于它的日子一律按未知处理；
+     * 没传时不裁剪（保持 U1 的行为）。引擎是纯函数，自己不读系统日期。
+     */
+    knownThrough: IsoDateSchema.optional(),
+    ruleVersion: z.string().optional(),
+    options: z
+      .object({
+        citizenshipSafetyMarginDays: z.number().int().min(0).optional(),
+        /**
+         * U5：晚于 knownThrough 的日子按"计划之外在加拿大"计算（有进行中的出行时仍按未知）。
+         * 必须同时传 knownThrough：投影的分界只有它一个。
+         */
+        projection: z.literal(true).optional(),
+        /** U5：计划行程；只取 profileId 等于快照主人的那些，计划的整天在外日子标为 planned。 */
+        planned: z.array(PlannedParticipationInputSchema).optional(),
+      })
+      .optional(),
+  })
+  .refine((value) => value.options?.projection !== true || value.knownThrough !== undefined, {
+    path: ['options', 'projection'],
+    message: 'PROJECTION_REQUIRES_KNOWN_THROUGH',
+  });
 export type EvaluationInput = z.infer<typeof EvaluationInputSchema>;
 
 export const RULE_IDS = ['CA_PR_RESIDENCY', 'CA_CITIZENSHIP_PRESENCE'] as const;
@@ -297,8 +329,6 @@ export interface MissingInfo {
   readonly section: MissingInfoSection;
   readonly range?: DateRange;
 }
-
-export type AssumptionCode = 'BOUNDARY_RULE_PENDING' | 'FUTURE_IN_CANADA' | 'FUTURE_UNKNOWN';
 
 /** U4：入籍结果的半天明细（内部全是整数半天）。 */
 export interface CitizenshipCounts {

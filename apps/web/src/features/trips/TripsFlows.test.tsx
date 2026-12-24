@@ -120,7 +120,7 @@ const participationsOf = async (services: StorageServices) =>
   (await services.facts.listTrips({ profileId: 'all' })).flatMap((item) => item.participations);
 
 describe('trips page: tabs and layout (T19)', () => {
-  it('has three tabs with text, shows “Coming soon” for Planned and Calendar and keeps Actual selected by default', async () => {
+  it('has three tabs with text, shows the planner on Planned, the calendar on Calendar and keeps Actual selected by default', async () => {
     const { services } = await household(1);
     const { user } = await openTrips(services);
     expect(screen.getByTestId('trips-tab-actual')).toHaveAttribute('aria-selected', 'true');
@@ -129,10 +129,10 @@ describe('trips page: tabs and layout (T19)', () => {
     expect(screen.getByTestId('trips-tab-calendar')).toHaveTextContent('Calendar');
     await user.click(screen.getByTestId('trips-tab-planned'));
     expect(screen.getByTestId('trips-tab-planned')).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Coming soon')).toBeInTheDocument();
-    expect(screen.getByText(/Planned trips are coming in a later version/)).toBeInTheDocument();
+    expect(await screen.findByTestId('trips-planned-tab')).toBeInTheDocument();
     await user.click(screen.getByTestId('trips-tab-calendar'));
-    expect(screen.getByText(/The trip calendar is coming in a later version/)).toBeInTheDocument();
+    expect(await screen.findByTestId('trips-calendar-tab')).toBeInTheDocument();
+    expect(await screen.findByTestId('calendar-grid')).toBeInTheDocument();
     await user.click(screen.getByTestId('trips-tab-actual'));
     expect(screen.getByTestId('trips-actual-tab')).toBeInTheDocument();
   });

@@ -161,6 +161,70 @@ export const TripParticipationSchema = z.object({
 });
 export type TripParticipation = z.infer<typeof TripParticipationSchema>;
 
+/** 计算结果里注明的假设（契约 C2）；情景也保存它们。 */
+export const ASSUMPTION_CODES = [
+  'BOUNDARY_RULE_PENDING',
+  'FUTURE_IN_CANADA',
+  'FUTURE_UNKNOWN',
+  /** U5：规划里计划之外的日子按在加拿大计算。 */
+  'OUTSIDE_PLAN_IN_CANADA',
+] as const;
+export const AssumptionCodeSchema = z.enum(ASSUMPTION_CODES);
+export type AssumptionCode = z.infer<typeof AssumptionCodeSchema>;
+
+/**
+ * U5：情景。MVP 只有一个默认情景，第一次保存计划时自动建立，界面不显示（functional-spec 2.1）。
+ */
+export const ScenarioSchema = z.object({
+  id: IdSchema,
+  name: z.string().max(80),
+  evaluationDates: z.array(IsoDateSchema),
+  assumptions: z.array(AssumptionCodeSchema),
+  createdAt: DateTimeSchema,
+  updatedAt: DateTimeSchema,
+});
+export type Scenario = z.infer<typeof ScenarioSchema>;
+
+export const PLANNED_TRIP_STATUSES = ['planned', 'converted'] as const;
+export const PlannedTripStatusSchema = z.enum(PLANNED_TRIP_STATUSES);
+export type PlannedTripStatus = z.infer<typeof PlannedTripStatusSchema>;
+
+/** U5：一条计划行程。形状与 Trip 对称；转为实际后 status 变为 converted。 */
+export const PlannedTripSchema = z.object({
+  id: IdSchema,
+  scenarioId: IdSchema,
+  purpose: z.string().max(200).optional(),
+  destinations: z.array(z.string().max(120)).optional(),
+  notes: NotesSchema.optional(),
+  status: PlannedTripStatusSchema,
+  convertedTripId: IdSchema.optional(),
+  convertedAt: DateTimeSchema.optional(),
+  createdAt: DateTimeSchema,
+  updatedAt: DateTimeSchema,
+});
+export type PlannedTrip = z.infer<typeof PlannedTripSchema>;
+
+/** U5：一个人在一条计划里的日期；返回日期必填（计划没有"进行中"）。 */
+export const PlannedParticipationSchema = z.object({
+  id: IdSchema,
+  plannedTripId: IdSchema,
+  scenarioId: IdSchema,
+  profileId: IdSchema,
+  plannedDepartureDate: IsoDateSchema,
+  plannedReturnDate: IsoDateSchema,
+});
+export type PlannedParticipation = z.infer<typeof PlannedParticipationSchema>;
+
+export interface PlannedTripWithParticipations {
+  readonly plannedTrip: PlannedTrip;
+  readonly participations: ReadonlyArray<PlannedParticipation>;
+}
+
+export interface ScenarioWithPlannedTrips {
+  readonly scenario: Scenario;
+  readonly plannedTrips: ReadonlyArray<PlannedTripWithParticipations>;
+}
+
 export const LOCAL_SETTINGS_ID = 'local';
 
 export const LocalSettingsSchema = z.object({

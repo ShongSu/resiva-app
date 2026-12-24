@@ -16,12 +16,27 @@ export {
 } from './citizenshipResidency';
 export { decide, type DecideInput } from './decide';
 export {
+  comparePlan,
+  findEarliestMetDate,
+  findLatestReturnDate,
+  missingInfoForCell,
+  planScenario,
+  preparePlan,
+  type PlanContext,
+} from './planner';
+export {
   scanWindow,
   type ExcludedReason,
   type ScanOptions,
   type ScanResult,
   type ScanRule,
 } from './scan';
+export {
+  clipPlannedToFuture,
+  summarizeDays,
+  type DayCountsByStatus,
+  type DaySummary,
+} from './calendar';
 export { findTripOverlap, tripsOverlap, type TripCandidate, type TripDates } from './overlap';
 export {
   computeOriginalShared,

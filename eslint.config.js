@@ -75,6 +75,33 @@ const WEB_ENGINE_PATTERNS = [
   },
 ];
 
+// U5：规划函数只有规划提供者、Worker 和执行器三个文件能调用（NFR10.6）。
+// 单独的 paths 和 patterns 条目，与上面的引擎限制并列，互不替换。
+const PLANNER_FUNCTIONS = [
+  'comparePlan',
+  'findEarliestMetDate',
+  'findLatestReturnDate',
+  'planScenario',
+  'preparePlan',
+  'missingInfoForCell',
+];
+const WEB_PLANNER_IMPORT_MESSAGE =
+  'Only the planner provider, worker and runner may call the planner functions (NFR10.6).';
+const WEB_PLANNER_PATHS = [
+  {
+    name: '@resiva/domain',
+    importNames: PLANNER_FUNCTIONS,
+    message: WEB_PLANNER_IMPORT_MESSAGE,
+  },
+];
+const WEB_PLANNER_PATTERNS = [
+  {
+    group: ['@resiva/domain/*', '**/engine', '**/engine/*'],
+    importNames: PLANNER_FUNCTIONS,
+    message: WEB_PLANNER_IMPORT_MESSAGE,
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -210,7 +237,10 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: WEB_ENGINE_PATHS, patterns: [WEB_DEXIE_PATTERN, ...WEB_ENGINE_PATTERNS] },
+        {
+          paths: [...WEB_ENGINE_PATHS, ...WEB_PLANNER_PATHS],
+          patterns: [WEB_DEXIE_PATTERN, ...WEB_ENGINE_PATTERNS, ...WEB_PLANNER_PATTERNS],
+        },
       ],
       'no-restricted-syntax': ['error', NO_INNER_HTML, ...WEB_CLOCK],
     },
@@ -228,17 +258,39 @@ export default tseslint.config(
     },
   },
   {
-    // 例外二：测试文件可以调用引擎；其余限制（dexie）保留。
+    // 例外二：测试文件可以调用引擎和规划函数；其余限制（dexie）保留。
     files: ['apps/web/src/**/*.test.{ts,tsx}', 'apps/web/src/test/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [WEB_DEXIE_PATTERN] }],
     },
   },
   {
-    // 例外三：CalculationProvider.tsx 是唯一调用引擎的非测试文件；时钟限制和 NO_INNER_HTML 保留。
+    // 例外三：CalculationProvider.tsx 是唯一调用引擎的非测试文件；时钟限制和 NO_INNER_HTML 保留，
+    // 规划函数的限制保留（总览不碰计划，FR7.3）。
     files: ['apps/web/src/app/CalculationProvider.tsx'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [WEB_DEXIE_PATTERN] }],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: WEB_PLANNER_PATHS,
+          patterns: [WEB_DEXIE_PATTERN, ...WEB_PLANNER_PATTERNS],
+        },
+      ],
+    },
+  },
+  {
+    // 例外四：规划提供者、Worker 和执行器可以调用规划函数；仍禁止 evaluate*、dexie、
+    // 直接读系统时间和 dangerouslySetInnerHTML（时钟和 NO_INNER_HTML 来自上面的通用块）。
+    files: [
+      'apps/web/src/features/planner/PlannerProvider.tsx',
+      'apps/web/src/features/planner/planner.worker.ts',
+      'apps/web/src/features/planner/plannerRunner.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: WEB_ENGINE_PATHS, patterns: [WEB_DEXIE_PATTERN, ...WEB_ENGINE_PATTERNS] },
+      ],
     },
   },
 );

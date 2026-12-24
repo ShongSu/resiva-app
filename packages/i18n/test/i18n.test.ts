@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import enCA from '../src/en-CA.json';
 import zhHans from '../src/zh-Hans.json';
-import { TRIP_COUNTRY_CODES } from '@resiva/domain';
+import { IMPORT_COLUMNS, IMPORT_ONLY_REASONS, TRIP_COUNTRY_CODES } from '@resiva/domain';
 import {
   createI18n,
   formatCountryName,
@@ -396,5 +396,363 @@ describe('i18n: formatDays (T26)', () => {
     expect(formatDays(1826, 'zh-Hans')).toBe('1,826');
     expect(formatDays(Number.NaN, 'en-CA')).toBe('0');
     expect(formatDays(Number.POSITIVE_INFINITY, 'zh-Hans')).toBe('0');
+  });
+});
+
+describe('i18n: U5 planner text', () => {
+  const plannerKeys = (resource: unknown) =>
+    [...flatten(resource)].filter(
+      ([key]) => key.startsWith('planner.') || key === 'errors.LIMIT_REACHED',
+    );
+
+  it('has the planner namespace in both languages with the fixed sentences', () => {
+    expect(plannerKeys(enCA).length).toBeGreaterThan(80);
+    expect(plannerKeys(zhHans).length).toBeGreaterThan(80);
+    expect(zhHans.planner.notGuaranteed).toBe(
+      '这些结果只用于规划，不代表保证安全，也不是官方结论。',
+    );
+    expect(enCA.planner.notGuaranteed).toContain('not a guarantee');
+    for (const language of ['en-CA', 'zh-Hans'] as const) {
+      const instance = createI18n(language);
+      for (const key of [
+        'planner.assumptionOutside',
+        'planner.assumptionRecords',
+        'planner.assumptionBoundary',
+        'planner.notGuaranteed',
+        'planner.pastPlanNote',
+        'planner.overlapWarning',
+        'errors.LIMIT_REACHED',
+      ]) {
+        expect(instance.t(key), `${language} ${key}`).not.toBe(key);
+      }
+    }
+    expect(createI18n('zh-Hans').t('planner.pastPlanNote')).toBe('计划已结束，按今天对比。');
+    expect(createI18n('zh-Hans').t('planner.overlapWarning')).toBe(
+      '所选计划日期重叠，重叠的日子只算一次。',
+    );
+  });
+
+  it('mentions the 200 plan limit in the limit error in both languages', () => {
+    expect(createI18n('en-CA').t('errors.LIMIT_REACHED')).toContain('200');
+    expect(createI18n('zh-Hans').t('errors.LIMIT_REACHED')).toContain('200');
+  });
+
+  it('picks English plural forms for counts and one form in Chinese', () => {
+    const en = createI18n('en-CA');
+    expect(en.t('planner.selectedCount', { count: 1 })).toBe('1 plan selected');
+    expect(en.t('planner.selectedCount', { count: 3 })).toBe('3 plans selected');
+    expect(en.t('planner.skipped', { count: 1 })).toContain('1 planned trip record couldn’t');
+    expect(en.t('planner.skipped', { count: 2 })).toContain('2 planned trip records couldn’t');
+    expect(en.t('planner.delta', { sign: '-', count: 61 })).toBe('-61 days');
+    expect(en.t('planner.delta', { sign: '+', count: 1 })).toBe('+1 day');
+    const zh = createI18n('zh-Hans');
+    expect(zh.t('planner.selectedCount', { count: 1 })).toBe('已选择 1 条计划');
+    expect(zh.t('planner.selectedCount', { count: 3 })).toBe('已选择 3 条计划');
+    expect(zh.t('planner.delta', { sign: '-', count: 61 })).toBe('-61 天');
+  });
+
+  it('builds the delete and selection sentences as whole sentences in both languages', () => {
+    const en = createI18n('en-CA');
+    expect(
+      en.t('planner.deleteBody', { names: 'Test Mom', from: 'Mar 1, 2027', to: 'Mar 10, 2027' }),
+    ).toBe('The plan from Mar 1, 2027 to Mar 10, 2027 for Test Mom will be deleted.');
+    const zh = createI18n('zh-Hans');
+    expect(
+      zh.t('planner.deleteBody', {
+        names: '测试妈妈',
+        from: '2027年3月1日',
+        to: '2027年3月10日',
+      }),
+    ).toBe('测试妈妈 在 2027年3月1日 至 2027年3月10日 的计划会被删除。');
+    expect(zh.t('planner.selectForCompare', { range: 'a 至 b', names: '测试妈妈' })).toBe(
+      '选择用于对比：a 至 b，测试妈妈',
+    );
+  });
+
+  it('shows the two planned-record lines in the person delete preview', () => {
+    const en = createI18n('en-CA');
+    expect(en.t('manage.plannedParticipations', { count: 1 })).toBe('1 planned trip record');
+    expect(en.t('manage.plannedParticipations', { count: 2 })).toBe('2 planned trip records');
+    expect(en.t('manage.plannedTripsRemoved', { count: 1 })).toContain('1 planned trip has only');
+    const zh = createI18n('zh-Hans');
+    expect(zh.t('manage.plannedParticipations', { count: 2 })).toBe('计划出行参与记录 2 条');
+    expect(zh.t('manage.plannedTripsRemoved', { count: 2 })).toBe(
+      '其中 2 条计划只有他一人，会被整条删除',
+    );
+  });
+
+  it('has a reason for every way the earliest and latest dates can be unknown', () => {
+    for (const language of ['en-CA', 'zh-Hans'] as const) {
+      const instance = createI18n(language);
+      for (const code of [
+        'INCOMPLETE_INFO',
+        'INCOMPLETE_INFO_NO_DATE',
+        'NOT_REACHABLE_WITHIN_5_YEARS',
+        'NOT_APPLICABLE',
+        'MULTIPLE_PLANS',
+        'NOT_IN_PLAN',
+        'EVALUATION_BEFORE_DEPARTURE',
+        'RULE_NOT_APPLICABLE',
+      ]) {
+        expect(
+          instance.t(`planner.reason.${code}`, { date: 'x' }),
+          `${language} ${code}`,
+        ).not.toContain('planner.reason');
+      }
+    }
+  });
+
+  it('T15 keeps planner wording neutral in both languages', () => {
+    const zh = flatten(zhHans);
+    const en = flatten(enCA);
+    const scope = (key: string) =>
+      key.startsWith('planner.') || key === 'errors.LIMIT_REACHED' || /^manage\.planned/.test(key);
+    let checked = 0;
+    for (const [key, text] of zh) {
+      if (!scope(key)) continue;
+      checked += 1;
+      expect(String(text), key).not.toContain('合格');
+    }
+    for (const [key, text] of en) {
+      if (!scope(key)) continue;
+      expect(String(text), key).not.toMatch(/eligible|qualified|safe to travel|guaranteed/i);
+    }
+    expect(checked).toBeGreaterThan(80);
+    // 整个文件：中文没有"合格"；"保证安全""一定安全"和英文 guarantee 只在 planner.notGuaranteed 里。
+    expect(JSON.stringify(zhHans)).not.toContain('合格');
+    for (const [key, text] of zh) {
+      if (key === 'planner.notGuaranteed') continue;
+      expect(String(text), key).not.toMatch(/保证安全|一定安全/);
+    }
+    for (const [key, text] of en) {
+      if (key === 'planner.notGuaranteed') continue;
+      expect(String(text), key).not.toMatch(/guarantee/i);
+    }
+    expect(String(zh.get('planner.notGuaranteed'))).toContain('保证安全');
+    expect(String(en.get('planner.notGuaranteed'))).toMatch(/guarantee/i);
+  });
+
+  it('uses the same interpolation variables for every planner key in both languages', () => {
+    const zh = flatten(zhHans);
+    for (const [key, text] of plannerKeys(enCA)) {
+      const zhText = zh.get(key) ?? zh.get(stripPlural(key));
+      expect(zhText, key).toBeDefined();
+      expect(placeholders(zhText), key).toEqual(placeholders(text));
+    }
+  });
+});
+
+describe('i18n: U7 import and calendar text', () => {
+  const inScope = (key: string) => /^(import|calendar)\./.test(key);
+  const scoped = (resource: unknown) => [...flatten(resource)].filter(([key]) => inScope(key));
+
+  it('has both namespaces in both languages with the same base keys and variables (NFR11.8)', () => {
+    const en = scoped(enCA);
+    const zh = flatten(zhHans);
+    expect(en.length).toBeGreaterThan(100);
+    expect(scoped(zhHans).length).toBeGreaterThan(100);
+    expect(baseKeys(zhHans).filter(inScope)).toEqual(baseKeys(enCA).filter(inScope));
+    for (const [key, text] of en) {
+      const zhText = zh.get(key) ?? zh.get(stripPlural(key));
+      expect(zhText, key).toBeDefined();
+      expect(placeholders(zhText), key).toEqual(placeholders(text));
+    }
+  });
+
+  it('covers every import column, every row reason code and the file-level errors', () => {
+    for (const language of ['en-CA', 'zh-Hans'] as const) {
+      const instance = createI18n(language);
+      for (const column of IMPORT_COLUMNS) {
+        expect(instance.t(`import.column.${column}`), `${language} ${column}`).not.toContain(
+          'import.column',
+        );
+      }
+      const codes = [
+        ...IMPORT_ONLY_REASONS,
+        'REQUIRED',
+        'INVALID',
+        'INVALID_DATE',
+        'FUTURE_DATE',
+        'TOO_LONG',
+        'RETURN_BEFORE_DEPARTURE',
+        'DUPLICATE',
+        'TRIP_OVERLAP',
+        'PERSON_ARCHIVED',
+        'STALE',
+      ];
+      for (const code of codes) {
+        expect(
+          instance.t(`import.reason.${code}`, { column: 'x' }),
+          `${language} ${code}`,
+        ).not.toContain('import.reason');
+      }
+      for (const key of [
+        'notCsv',
+        'tooLarge',
+        'tooManyRows',
+        'missingColumns',
+        'invalidFile',
+        'badEncoding',
+        'readFailed',
+      ]) {
+        expect(instance.t(`import.fileError.${key}`), `${language} ${key}`).not.toContain(
+          'import.fileError',
+        );
+      }
+    }
+  });
+
+  it('builds row messages as whole sentences with interpolation in both languages', () => {
+    const en = createI18n('en-CA');
+    const reason = en.t('import.reason.DUPLICATE_EXISTING', {
+      from: formatDisplayDate('2026-03-01', 'en-CA'),
+      to: formatDisplayDate('2026-03-10', 'en-CA'),
+    });
+    expect(reason).toBe('This trip already exists (Mar 1, 2026 to Mar 10, 2026).');
+    expect(en.t('import.preview.rowError', { row: 8, reason })).toBe(
+      'Row 8: This trip already exists (Mar 1, 2026 to Mar 10, 2026).',
+    );
+    expect(en.t('import.preview.rowErrorPerson', { row: 9, person: 'Nobody', reason: 'x' })).toBe(
+      'Row 9 (Nobody): x',
+    );
+    const zh = createI18n('zh-Hans');
+    const zhReason = zh.t('import.reason.TRIP_OVERLAP', {
+      from: formatDisplayDate('2026-04-01', 'zh-Hans'),
+      to: formatDisplayDate('2026-04-10', 'zh-Hans'),
+    });
+    expect(zhReason).toBe('与已有出行重叠（2026年4月1日 至 2026年4月10日）。');
+    expect(zh.t('import.preview.rowError', { row: 11, reason: zhReason })).toBe(
+      '第 11 行：与已有出行重叠（2026年4月1日 至 2026年4月10日）。',
+    );
+    expect(zh.t('import.reason.REQUIRED', { column: zh.t('import.column.status') })).toBe(
+      '“status”列不能为空。',
+    );
+    expect(zh.t('import.reason.DUPLICATE_ROW', { other: 4 })).toBe(
+      '与第 4 行是同一个人的同一次出行。',
+    );
+  });
+
+  it('picks English plural forms for counts 1 and 2 and one form in Chinese', () => {
+    const en = createI18n('en-CA');
+    expect(en.t('import.preview.ready', { count: 1, skipped: 4 })).toBe(
+      '1 row can be imported, 4 skipped',
+    );
+    expect(en.t('import.preview.ready', { count: 2, skipped: 4 })).toBe(
+      '2 rows can be imported, 4 skipped',
+    );
+    expect(en.t('import.preview.confirm', { count: 1 })).toBe('Import 1 valid row');
+    expect(en.t('import.preview.confirm', { count: 6 })).toBe('Import 6 valid rows');
+    expect(en.t('import.preview.trips', { count: 1, shared: 0 })).toBe(
+      '1 trip will be imported, 0 of them shared',
+    );
+    expect(en.t('import.preview.trips', { count: 5, shared: 1 })).toBe(
+      '5 trips will be imported, 1 of them shared',
+    );
+    expect(en.t('import.result.summary', { count: 1, skipped: 2 })).toBe(
+      'Imported 1 trip. Rows skipped: 2.',
+    );
+    expect(en.t('import.result.summary', { count: 5, skipped: 4 })).toBe(
+      'Imported 5 trips. Rows skipped: 4.',
+    );
+    expect(en.t('import.preview.errors', { count: 1 })).toBe('Row with errors (1)');
+    expect(en.t('import.preview.errors', { count: 2 })).toBe('Rows with errors (2)');
+    const zh = createI18n('zh-Hans');
+    expect(zh.t('import.preview.ready', { count: 1, skipped: 4 })).toBe('可以导入 1 行，跳过 4 行');
+    expect(zh.t('import.preview.ready', { count: 2, skipped: 4 })).toBe('可以导入 2 行，跳过 4 行');
+    expect(zh.t('import.preview.confirm', { count: 6 })).toBe('导入 6 条有效行');
+    expect(zh.t('import.result.summary', { count: 5, skipped: 4 })).toBe(
+      '已导入 5 条出行，跳过 4 行。',
+    );
+  });
+
+  it('names all four day states, the status types and the weekdays in both languages', () => {
+    for (const language of ['en-CA', 'zh-Hans'] as const) {
+      const instance = createI18n(language);
+      for (const state of ['in-canada', 'full-day-abroad', 'unknown', 'planned']) {
+        expect(instance.t(`calendar.state.${state}`), `${language} ${state}`).not.toContain(
+          'calendar.state',
+        );
+        expect(instance.t(`calendar.stateShort.${state}`), `${language} ${state}`).not.toContain(
+          'calendar.stateShort',
+        );
+      }
+      for (const status of ['permanent-resident', 'temporary', 'protected-person', 'none']) {
+        expect(
+          instance.t(`calendar.immigrationStatus.${status}`),
+          `${language} ${status}`,
+        ).not.toContain('calendar.immigrationStatus');
+      }
+      for (const day of ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']) {
+        expect(instance.t(`calendar.weekday.${day}`), `${language} ${day}`).not.toContain(
+          'calendar.weekday',
+        );
+      }
+    }
+    const zh = createI18n('zh-Hans');
+    expect(zh.t('calendar.stateShort.in-canada')).toBe('在');
+    expect(zh.t('calendar.stateShort.full-day-abroad')).toBe('外');
+    expect(zh.t('calendar.stateShort.unknown')).toBe('?');
+    expect(zh.t('calendar.stateShort.planned')).toBe('计');
+    const en = createI18n('en-CA');
+    expect(en.t('calendar.stateShort.in-canada')).toBe('In');
+    expect(en.t('calendar.stateShort.planned')).toBe('Plan');
+  });
+
+  it('builds cell names, the month summary and the month title as whole sentences', () => {
+    const zh = createI18n('zh-Hans');
+    expect(
+      zh.t('calendar.cellNoStatus', {
+        date: formatDisplayDate('2026-05-12', 'zh-Hans'),
+        state: zh.t('calendar.state.full-day-abroad'),
+      }),
+    ).toBe('2026年5月12日，整天在外，无身份记录');
+    expect(
+      zh.t('calendar.summary.counts', { inDays: 22, outDays: 9, unknownDays: 0, noStatusDays: 3 }),
+    ).toBe('本月在加拿大 22 天、整天在外 9 天、未知 0 天；其中无身份记录 3 天。');
+    expect(zh.t('calendar.summary.through', { date: '2026年5月31日' })).toBe(
+      '统计到 2026年5月31日。',
+    );
+    expect(zh.t('calendar.summary.rangeNote')).toBe(
+      '月汇总按日历月统计；规则结果按五年窗口统计，两者范围不同。',
+    );
+    expect(zh.t('calendar.monthTitle', { year: 2026, month: formatMonthName(5, 'zh-Hans') })).toBe(
+      '2026年五月',
+    );
+    const en = createI18n('en-CA');
+    expect(en.t('calendar.cell', { date: 'May 12, 2026', state: 'In Canada' })).toBe(
+      'May 12, 2026, In Canada',
+    );
+    expect(en.t('calendar.monthTitle', { year: 2026, month: formatMonthName(5, 'en-CA') })).toBe(
+      'May 2026',
+    );
+    expect(en.t('calendar.detail.tripRange', { from: 'a', to: 'b' })).toBe('Trip: a to b');
+  });
+
+  it('escapes interpolated names so a nickname or file name is shown as text', () => {
+    const en = createI18n('en-CA');
+    expect(en.t('import.picker.selected', { name: '<img src=x>.csv' })).toBe(
+      'Selected file: &lt;img src=x&gt;.csv',
+    );
+    expect(en.t('import.reason.PERSON_NOT_FOUND', { person: '<b>x</b>' })).toContain('&lt;b&gt;');
+  });
+
+  it('T13 keeps wording neutral: no 合格 in Chinese, no eligible or qualified in English', () => {
+    let checked = 0;
+    for (const [key, text] of flatten(zhHans)) {
+      if (!inScope(key)) continue;
+      checked += 1;
+      expect(String(text), key).not.toContain('合格');
+    }
+    for (const [key, text] of flatten(enCA)) {
+      if (!inScope(key)) continue;
+      expect(String(text), key).not.toMatch(/eligible|qualified/i);
+    }
+    expect(checked).toBeGreaterThan(100);
+    expect(JSON.stringify(zhHans)).not.toContain('合格');
+  });
+
+  it('always carries the fixed range note that the monthly summary and the rule results differ', () => {
+    expect(enCA.calendar.summary.rangeNote).toContain('five-year window');
+    expect(zhHans.calendar.summary.rangeNote).toContain('五年窗口');
   });
 });
