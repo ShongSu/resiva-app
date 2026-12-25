@@ -1,0 +1,83 @@
+/*
+ * 报告页的打印样式（performance-design 6）。只由 ReportsPage 引入；不引用外部字体或图片。
+ * ReportsPage 挂载期间给 <body> 加 `reports-page-active`，所以这里的规则都带这个前缀，不影响其他页面的打印。
+ * 样式表一旦加载就一直在，所以不写 `@page`（它不能加类选择器，会改变其他页面的页边距）：纸张边距用浏览器默认值。
+ */
+
+/* 屏幕上：布局表格的表头表尾隐藏，改看正文开头和结尾各一次的免责声明。 */
+@media screen {
+  .report-layout > thead,
+  .report-layout > tfoot {
+    display: none;
+  }
+}
+
+@media print {
+  body.reports-page-active {
+    background: #fff;
+    color: #000;
+  }
+
+  /* 导航、跳转链接和选择区不打印。 */
+  body.reports-page-active nav,
+  body.reports-page-active [data-testid='skip-link'],
+  body.reports-page-active .report-screen-only {
+    display: none !important;
+  }
+
+  /* 外壳的内边距和宽度限制去掉，报告占满纸面。 */
+  body.reports-page-active main {
+    max-width: none;
+    padding: 0;
+  }
+
+  /* 深色主题下也按浅色打印。 */
+  body.reports-page-active .report-sheet {
+    --foreground: 222 47% 11%;
+    --muted-foreground: 215 25% 35%;
+    --border: 214 32% 70%;
+    background: #fff;
+    color: #000;
+  }
+
+  /* 预览容器不再裁剪或出滚动条。 */
+  body.reports-page-active .report-preview {
+    overflow: visible;
+    border: 0;
+    padding: 0;
+  }
+
+  /* 表头表尾每页重复，且占文档流位置，不会盖住内容。 */
+  body.reports-page-active .report-layout > thead {
+    display: table-header-group;
+  }
+
+  body.reports-page-active .report-layout > tfoot {
+    display: table-footer-group;
+  }
+
+  /* 表头表尾已在每页印出，正文里的两处不再重复。 */
+  body.reports-page-active .report-body-disclaimer {
+    display: none;
+  }
+
+  /* 出行表的行不跨页截断，表头每页重复。外层布局表格的那一行装着整份报告，不能设：超过一页时会冲突。 */
+  body.reports-page-active .report-sheet table:not(.report-layout) tr {
+    break-inside: avoid;
+  }
+
+  body.reports-page-active .report-sheet table:not(.report-layout) thead {
+    display: table-header-group;
+  }
+
+  body.reports-page-active .report-sheet h3,
+  body.reports-page-active .report-sheet h4,
+  body.reports-page-active .report-sheet h5 {
+    break-after: avoid;
+  }
+
+  /* 链接按正文颜色打印。 */
+  body.reports-page-active .report-sheet a {
+    color: #000;
+  }
+}

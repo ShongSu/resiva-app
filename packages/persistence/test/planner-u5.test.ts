@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_PLANNED_TRIPS, StorageFailure, type PlannedTripInput } from '@resiva/domain';
-import { MIGRATION_V2, openDatabase } from '../src';
+import { MIGRATION_V2, MIGRATION_V3, openDatabase } from '../src';
 import { FIXED_NOW, personInput, setupStorage, tripInput } from './helpers';
 
 /** U5 存储层（代码生成计划 Step 8）。今天固定为 2026-12-22。 */
@@ -81,7 +81,12 @@ describe('数据格式升级：版本 2 到版本 3', () => {
     };
     v2.close();
 
-    const v3 = await openDatabase({ name, now: FIXED_NOW });
+    // 这个用例验证 2 → 3 这一步：只登记到版本 3（版本 4 的升级由 U6 的迁移测试覆盖）。
+    const v3 = await openDatabase({
+      name,
+      migrations: [MIGRATION_V2, MIGRATION_V3],
+      now: FIXED_NOW,
+    });
     expect(v3.verno).toBe(3);
     expect(await v3.people.toArray()).toEqual(before.people);
     expect(await v3.documents.toArray()).toEqual(before.documents);
@@ -114,10 +119,11 @@ describe('数据格式升级：版本 2 到版本 3', () => {
   it('升级后再次打开不改动数据', async () => {
     const name = `resiva-v3-again-${Date.now()}`;
     (await openDatabase({ name, migrations: [MIGRATION_V2], now: FIXED_NOW })).close();
-    const first = await openDatabase({ name, now: FIXED_NOW });
+    const upTo3 = [MIGRATION_V2, MIGRATION_V3];
+    const first = await openDatabase({ name, migrations: upTo3, now: FIXED_NOW });
     const households = await first.households.toArray();
     first.close();
-    const second = await openDatabase({ name, now: FIXED_NOW });
+    const second = await openDatabase({ name, migrations: upTo3, now: FIXED_NOW });
     expect(await second.households.toArray()).toEqual(households);
     expect(second.verno).toBe(3);
     second.close();

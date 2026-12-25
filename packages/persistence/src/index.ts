@@ -23,7 +23,34 @@ export {
   type DataTransactionDeps,
 } from './dataTransaction';
 export { createTripWriteCore, type TripWriteCore, type TripWriteDeps } from './tripWrite';
-export { ResivaDb, openDatabase, type OpenDatabaseOptions } from './db';
+export {
+  ResivaDb,
+  buildHousehold,
+  openDatabase,
+  type OpenDatabaseOptions,
+  type StoredRestorePointData,
+} from './db';
+export {
+  checkBackupSync,
+  checkBackupValue,
+  checkRelations,
+  createValidationState,
+  finishBackupCheck,
+  findConflicts,
+  isValidationDone,
+  parseBackupText,
+  parseBackupValue,
+  prepareBackup,
+  validateRows,
+  type ParsedBackup,
+  type PreparedBackup,
+  type ValidationState,
+} from './backup/checkBackup';
+export { toBackupPayload, type PayloadOptions, type PayloadResult } from './backup/payload';
+export { countUnreadable } from './backup/countUnreadable';
+export { allTables, dataTables, readAllTables } from './backup/readAll';
+export { dataToTables, tablesToData } from './backup/shape';
+export { MIN_BACKUP_SCHEMA_VERSION, migrateTables } from './migrations/backup';
 export { createDataChangeBus, type DataChangeBusOptions } from './dataChangeBus';
 export { toStorageFailure } from './errors';
 export {
@@ -46,6 +73,7 @@ export {
   DATABASE_NAME,
   MIGRATION_V2,
   MIGRATION_V3,
+  MIGRATION_V4,
   MIGRATIONS,
   SCHEMA_VERSION,
   STORES_V1,
@@ -68,6 +96,10 @@ export interface StorageServicesOptions {
   readonly bus?: DataChangeBus;
   readonly now: () => string;
   readonly newId?: () => Id;
+  /** 写进备份文件的应用版本；缺省 '0.0.0'。 */
+  readonly appVersion?: string;
+  /** 只给测试：导出文件的大小上限（字节）。 */
+  readonly maxBackupBytes?: number;
 }
 
 /** 组装存储接口：同一个数据库、同一条改动通知。 */

@@ -422,7 +422,9 @@ describe('import dialog: writing (T3, T5, T17)', () => {
       'Imported 5 trips. Rows skipped: 4.',
     );
     expect(screen.getByTestId('import-step')).toHaveTextContent('Finished');
-    expect(screen.getByTestId('import-result')).toHaveTextContent('No restore point was made');
+    expect(screen.getByTestId('import-result-restore-point')).toHaveTextContent(
+      'Your records from before the import were saved as a restore point.',
+    );
     // 文件和预览已经丢弃。
     expect(screen.queryByTestId('import-preview')).not.toBeInTheDocument();
     expect(screen.queryByTestId('import-selected-file')).not.toBeInTheDocument();

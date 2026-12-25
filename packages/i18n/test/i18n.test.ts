@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import enCA from '../src/en-CA.json';
 import zhHans from '../src/zh-Hans.json';
-import { IMPORT_COLUMNS, IMPORT_ONLY_REASONS, TRIP_COUNTRY_CODES } from '@resiva/domain';
+import {
+  BACKUP_PROBLEM_CODES,
+  BACKUP_TABLE_NAMES,
+  IMPORT_COLUMNS,
+  IMPORT_ONLY_REASONS,
+  RESTORE_POINT_REASONS,
+  TRIP_COUNTRY_CODES,
+} from '@resiva/domain';
 import {
   createI18n,
   formatCountryName,
@@ -754,5 +761,163 @@ describe('i18n: U7 import and calendar text', () => {
   it('always carries the fixed range note that the monthly summary and the rule results differ', () => {
     expect(enCA.calendar.summary.rangeNote).toContain('five-year window');
     expect(zhHans.calendar.summary.rangeNote).toContain('五年窗口');
+  });
+});
+
+describe('i18n: U6 reports, backup and privacy text', () => {
+  const inScope = (key: string) => /^(reports|backup|privacy)\./.test(key);
+  const scoped = (resource: unknown) => [...flatten(resource)].filter(([key]) => inScope(key));
+
+  it('has the three namespaces in both languages with the same base keys and variables', () => {
+    const en = scoped(enCA);
+    const zh = flatten(zhHans);
+    expect(en.length).toBeGreaterThan(150);
+    expect(scoped(zhHans).length).toBeGreaterThan(150);
+    expect(baseKeys(zhHans).filter(inScope)).toEqual(baseKeys(enCA).filter(inScope));
+    for (const [key, text] of en) {
+      const zhText = zh.get(key) ?? zh.get(stripPlural(key));
+      expect(zhText, key).toBeDefined();
+      expect(placeholders(zhText), key).toEqual(placeholders(text));
+    }
+    expect(createI18n('en-CA').t('reports.report.print')).not.toBe('reports.report.print');
+    // 占位文案和"导入前没有恢复点"文案已删除。
+    expect(en.some(([key]) => key === 'reports.placeholder')).toBe(false);
+    expect(en.some(([key]) => key === 'import.result.noRestorePoint')).toBe(false);
+  });
+
+  it('covers every problem code, table name, restore point reason and file reason', () => {
+    for (const language of ['en-CA', 'zh-Hans'] as const) {
+      const instance = createI18n(language);
+      const keys = [
+        ...BACKUP_PROBLEM_CODES.map((code) => `backup.problem.${code}`),
+        ...BACKUP_TABLE_NAMES.map((table) => `backup.table.${table}`),
+        ...RESTORE_POINT_REASONS.map((reason) => `backup.points.reason.${reason}`),
+        ...[
+          'NOT_JSON_FILE',
+          'FILE_TOO_LARGE',
+          'BAD_ENCODING',
+          'READ_FAILED',
+          'INVALID_FILE',
+          'NEWER_BACKUP_VERSION',
+          'UNSUPPORTED_VERSION',
+        ].map((code) => `backup.restore.reason.${code}`),
+        ...['7', '30', '90'].map((days) => `backup.reminder.option.${days}`),
+        'reports.disclaimer',
+        'reports.incomplete',
+        'privacy.resetConfirmWord',
+      ];
+      for (const key of keys) {
+        expect(instance.t(key), `${language} ${key}`).not.toBe(key);
+      }
+    }
+  });
+
+  it('builds the restore result, problem line and counts line as whole sentences', () => {
+    const en = createI18n('en-CA');
+    const people = en.t('backup.count.people', { count: 3 });
+    const trips = en.t('backup.count.trips', { count: 12 });
+    expect(en.t('backup.restore.done', { people, trips })).toBe('Restored 3 people and 12 trips.');
+    expect(
+      en.t('backup.restore.problemItem', {
+        table: en.t('backup.table.trips'),
+        number: 4,
+        field: 'departureDate',
+        reason: en.t('backup.problem.INVALID'),
+      }),
+    ).toBe('Trips, record 4, field departureDate: the value isn’t valid');
+    const zh = createI18n('zh-Hans');
+    const zhPeople = zh.t('backup.count.people', { count: 3 });
+    const zhTrips = zh.t('backup.count.trips', { count: 12 });
+    expect(zh.t('backup.restore.done', { people: zhPeople, trips: zhTrips })).toBe(
+      '已恢复 3 个人、12 条出行。',
+    );
+    expect(
+      zh.t('backup.countsLine', {
+        people: zhPeople,
+        trips: zhTrips,
+        plannedTrips: zh.t('backup.count.plannedTrips', { count: 0 }),
+      }),
+    ).toBe('3 个人、12 条出行、0 条计划');
+    expect(
+      zh.t('backup.restore.conflictItem', {
+        name: '测试妈妈',
+        from: '2025年3月1日',
+        to: '2025年3月9日',
+        otherFrom: '2025年3月5日',
+        otherTo: '2025年3月12日',
+      }),
+    ).toBe(
+      '测试妈妈：2025年3月1日 至 2025年3月9日 的出行，与 2025年3月5日 至 2025年3月12日 的出行重叠',
+    );
+    expect(zh.t('reports.facts.tripsRange', { from: '2021年6月1日', to: '2026年6月1日' })).toBe(
+      '2021年6月1日 至 2026年6月1日 的出行',
+    );
+  });
+
+  it('picks English plural forms for counts 1 and 2', () => {
+    const en = createI18n('en-CA');
+    expect(en.t('backup.count.people', { count: 1 })).toBe('1 person');
+    expect(en.t('backup.count.people', { count: 2 })).toBe('2 people');
+    expect(en.t('backup.count.trips', { count: 1 })).toBe('1 trip');
+    expect(en.t('backup.count.plannedTrips', { count: 2 })).toBe('2 planned trips');
+    expect(en.t('backup.banner.overdue', { count: 1 })).toBe(
+      'It has been 1 day since you last exported a backup.',
+    );
+    expect(en.t('backup.banner.overdue', { count: 30 })).toBe(
+      'It has been 30 days since you last exported a backup.',
+    );
+    expect(en.t('backup.export.dropped', { count: 1 })).toContain('1 record couldn’t be read');
+    expect(en.t('backup.export.dropped', { count: 2 })).toContain('2 records couldn’t be read');
+    expect(en.t('backup.restore.problemsTitle', { count: 1 })).toBe('1 problem found');
+    expect(en.t('backup.restore.problemsTitle', { count: 2 })).toBe('2 problems found');
+    expect(en.t('backup.restore.conflictsTitle', { count: 1 })).toBe('1 pair of overlapping trips');
+    expect(en.t('reports.csv.count', { count: 1 })).toBe('1 trip in this range');
+    expect(en.t('reports.csv.count', { count: 5 })).toBe('5 trips in this range');
+  });
+
+  it('uses the single Chinese form for counts 1 and 2', () => {
+    const zh = createI18n('zh-Hans');
+    expect(zh.t('backup.banner.overdue', { count: 1 })).toBe('已经 1 天没有导出备份了。');
+    expect(zh.t('backup.banner.overdue', { count: 30 })).toBe('已经 30 天没有导出备份了。');
+    expect(zh.t('backup.export.dropped', { count: 2 })).toBe('有 2 条记录无法读取，没有放进备份。');
+    expect(zh.t('reports.csv.count', { count: 1 })).toBe('这个范围内有 1 次出行');
+  });
+
+  it('T17 keeps wording neutral and avoids promising that data is kept', () => {
+    const zh = scoped(zhHans);
+    const en = scoped(enCA);
+    for (const [key, text] of zh) {
+      expect(String(text), key).not.toMatch(/合格|一定保留|永久保存/);
+    }
+    for (const [key, text] of en) {
+      expect(String(text), key).not.toMatch(/eligible|qualified|guaranteed/i);
+    }
+    expect(zhHans.privacy.persistence.granted).toContain('仍然可能丢失');
+    expect(enCA.privacy.persistence.granted).toContain('can still be lost');
+  });
+
+  it('uses a different reset confirmation word in each language and puts it in the label', () => {
+    expect(zhHans.privacy.resetConfirmWord).toBe('重置');
+    expect(enCA.privacy.resetConfirmWord).toBe('RESET');
+    expect(zhHans.privacy.resetConfirmWord).not.toBe(enCA.privacy.resetConfirmWord);
+    const en = createI18n('en-CA');
+    expect(en.t('privacy.reset.confirmLabel', { word: en.t('privacy.resetConfirmWord') })).toBe(
+      'Type “RESET” to confirm',
+    );
+    const zh = createI18n('zh-Hans');
+    expect(zh.t('privacy.reset.confirmLabel', { word: zh.t('privacy.resetConfirmWord') })).toBe(
+      '请输入“重置”以确认',
+    );
+  });
+
+  it('lists the four ways local data can be lost and the export warning in both languages', () => {
+    for (const language of ['en-CA', 'zh-Hans'] as const) {
+      const instance = createI18n(language);
+      for (const key of ['clearData', 'incognito', 'uninstall', 'changeAddress']) {
+        expect(instance.t(`privacy.risk.${key}`), `${language} ${key}`).not.toContain('privacy.');
+      }
+    }
+    expect(zhHans.backup.export.body).toBe('备份文件没有加密，包含全家的敏感记录，请妥善保管。');
+    expect(enCA.backup.export.body).toContain('not encrypted');
   });
 });

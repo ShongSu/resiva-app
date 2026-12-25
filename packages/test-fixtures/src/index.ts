@@ -44,6 +44,24 @@ export {
   type ImportFixtureTrip,
   type ImportScaleOptions,
 } from './importCsv';
+export {
+  BACKUP_FAMILY_IDS,
+  BACKUP_FIXTURE_APP_VERSION,
+  BACKUP_FIXTURE_EXPORTED_AT,
+  BACKUP_FIXTURE_FORMAT,
+  BACKUP_FIXTURE_SCHEMA_VERSION,
+  BACKUP_FIXTURE_TABLES,
+  BACKUP_FIXTURE_TODAY,
+  BACKUP_V2_COUNTS,
+  BACKUP_V3_COUNTS,
+  buildBackupFamily,
+  buildBackupScaleFixture,
+  buildBackupV2File,
+  buildBackupV3File,
+  buildCorruptRow,
+  type BackupFixture,
+  type BackupScaleOptions,
+} from './backup';
 export { CITIZENSHIP_GOLDEN_CASES, type CitizenshipGoldenCase } from './citizenshipGolden';
 export {
   createSeededRandom,

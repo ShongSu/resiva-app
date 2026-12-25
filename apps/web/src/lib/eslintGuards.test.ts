@@ -268,6 +268,97 @@ describe('planner guards', () => {
   });
 });
 
+const REPORT_FILES = [
+  'apps/web/src/features/reports/ReportsPage.tsx',
+  'apps/web/src/features/reports/CalculationReportPanel.tsx',
+  'apps/web/src/features/reports/ReportDocument.tsx',
+  'apps/web/src/features/reports/TripCsvExportPanel.tsx',
+];
+
+/** 报告页（U6，R12）：规则结果只经 CalculationProvider，报告页文件不能自己调用计算引擎。 */
+describe('report page guards (R12)', () => {
+  it('reports a report page file that imports evaluatePrResidency', { timeout: SLOW }, async () => {
+    for (const path of REPORT_FILES) {
+      const messages = await lint(
+        "import { evaluatePrResidency } from '@resiva/domain';\nexport const f = evaluatePrResidency;\n",
+        path,
+      );
+      expect(
+        messages.some((m) => m.ruleId === 'no-restricted-imports'),
+        path,
+      ).toBe(true);
+    }
+  });
+
+  it(
+    'reports a report page file that imports evaluateCitizenshipResidency or the whole domain package',
+    { timeout: SLOW },
+    async () => {
+      const named = await lint(
+        "import { evaluateCitizenshipResidency } from '@resiva/domain';\nexport const f = evaluateCitizenshipResidency;\n",
+        'apps/web/src/features/reports/CalculationReportPanel.tsx',
+      );
+      expect(named.some((m) => m.ruleId === 'no-restricted-imports')).toBe(true);
+      const namespace = await lint(
+        "import * as domain from '@resiva/domain';\nexport const f = domain.evaluatePrResidency;\n",
+        'apps/web/src/features/reports/ReportDocument.tsx',
+      );
+      expect(namespace.some((m) => m.ruleId === 'no-restricted-imports')).toBe(true);
+    },
+  );
+
+  it(
+    'reports a planner function, a direct clock read and a dexie import in a report page file',
+    { timeout: SLOW },
+    async () => {
+      const path = 'apps/web/src/features/reports/CalculationReportPanel.tsx';
+      const planner = await lint(
+        "import { comparePlan } from '@resiva/domain';\nexport const f = comparePlan;\n",
+        path,
+      );
+      expect(planner.some((m) => m.ruleId === 'no-restricted-imports')).toBe(true);
+      const clock = await lint('export const now = new Date();\n', path);
+      expect(clock.map((m) => m.message).join(' ')).toContain('new Date()');
+      const dexie = await lint("import Dexie from 'dexie';\nexport const d = Dexie;\n", path);
+      expect(dexie.some((m) => m.ruleId === 'no-restricted-imports')).toBe(true);
+    },
+  );
+
+  it(
+    'still lets a report page file import the report helpers and the CSV writer',
+    { timeout: SLOW },
+    async () => {
+      const messages = await lint(
+        "import { buildReportFacts, buildTripCsv } from '@resiva/domain';\nexport const f = [buildReportFacts, buildTripCsv];\n",
+        'apps/web/src/features/reports/CalculationReportPanel.tsx',
+      );
+      expect(messages).toEqual([]);
+    },
+  );
+
+  it('keeps the report page files free of engine calls and imports', () => {
+    for (const file of REPORT_FILES.concat(
+      sourceFiles(join(WEB_SRC, 'features', 'reports')).map((full) =>
+        relative(ROOT, full).split(sep).join('/'),
+      ),
+    )) {
+      const text = readFileSync(join(ROOT, file), 'utf8');
+      for (const engine of ENGINE_NAMES) {
+        expect(new RegExp(`\\b${engine}\\b`).test(text), `${file} ${engine}`).toBe(false);
+      }
+    }
+  });
+
+  it('gets the report results through the calculation provider hook', () => {
+    const text = readFileSync(
+      join(WEB_SRC, 'features', 'reports', 'CalculationReportPanel.tsx'),
+      'utf8',
+    );
+    expect(text).toContain("from '../../app/CalculationProvider'");
+    expect(text).toContain('useComputeReport()');
+  });
+});
+
 function sourceFiles(dir: string): string[] {
   const found: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

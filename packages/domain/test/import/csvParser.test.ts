@@ -211,7 +211,7 @@ describe('csv parser: file limits (R1)', () => {
     expect(expectRows(text)).toHaveLength(1);
   });
 
-  it('R1 a cell over 2,000 characters is cut, the column is recorded, and parsing continues', () => {
+  it('R1 a cell over 2,001 characters (2,000 plus the export guard apostrophe) is cut, the column is recorded, and parsing continues', () => {
     const long = 'x'.repeat(IMPORT_MAX_CELL_LENGTH + 1);
     const exact = 'y'.repeat(IMPORT_MAX_CELL_LENGTH);
     const rows = expectRows(
@@ -225,7 +225,7 @@ describe('csv parser: file limits (R1)', () => {
     expect(rows[2]?.cells.person).toBe('C');
   });
 
-  it('R1 a quoted cell over 2,000 characters is also cut and recorded', () => {
+  it('R1 a quoted cell over 2,001 characters is also cut and recorded', () => {
     const long = 'z'.repeat(5000);
     const rows = expectRows(`${HEADER}\nA,,,,"${long}",,actual\n`);
     expect(rows[0]?.tooLong).toEqual(['purpose']);

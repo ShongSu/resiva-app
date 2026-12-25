@@ -149,6 +149,8 @@ describe('存储结构里没有计算结果（NFR3.7）', () => {
       'people',
       'plannedParticipations',
       'plannedTrips',
+      'restorePointData',
+      'restorePoints',
       'ruleExceptions',
       'scenarios',
       'settings',

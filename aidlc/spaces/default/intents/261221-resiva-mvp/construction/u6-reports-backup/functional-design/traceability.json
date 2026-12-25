@@ -1,0 +1,24 @@
+{
+  "stage": "functional-design",
+  "unit": "u6-reports-backup",
+  "upstream_ids": ["AC6.1.1", "AC6.1.2", "AC6.2.1", "AC6.2.2", "AC6.3.1", "AC7.1.1", "AC7.1.2", "AC7.2.1", "AC7.2.2", "AC7.2.3", "AC7.2.4", "AC7.3.1", "AC7.3.2", "AC7.4.1", "AC7.4.2", "AC7.5.1", "AC7.5.2"],
+  "coverage": [
+    { "id": "AC6.1.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC6.1.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC6.2.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC6.2.2", "status": "OK", "target": "frontend-components.md" },
+    { "id": "AC6.3.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC7.1.1", "status": "OK", "target": "frontend-components.md" },
+    { "id": "AC7.1.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC7.2.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC7.2.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC7.2.3", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC7.2.4", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC7.3.1", "status": "OK", "target": "frontend-components.md" },
+    { "id": "AC7.3.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC7.4.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "AC7.4.2", "status": "OK", "target": "frontend-components.md" },
+    { "id": "AC7.5.1", "status": "OK", "target": "frontend-components.md" },
+    { "id": "AC7.5.2", "status": "OK", "target": "functional-spec.md" }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u6-reports-backup",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12", "NFR13", "NFR14"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.8" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.21, NFR2.22" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.10" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.7" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.7" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.27, NFR6.28, NFR6.29, NFR6.30, NFR6.31, NFR6.32；精确数值实测在 U8" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.7" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.15, NFR8.16, NFR8.17, NFR8.18, NFR8.19, NFR8.20, NFR8.21" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.6" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.8" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.9" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.9" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.7" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.7" }
+  ]
+}

@@ -21,6 +21,7 @@ import {
 } from '../lib/theme';
 import { deviceLocalToday } from '../lib/today';
 import { OnboardingFlow } from '../features/onboarding/OnboardingFlow';
+import type { RestoreNoticeState } from '../features/overview/RestoreDoneNotice';
 import { PlannerProvider } from '../features/planner/PlannerProvider';
 import { AppContext, usePeopleList, type AppContextValue } from './AppContext';
 import { AppShell } from './AppShell';
@@ -102,6 +103,51 @@ function ReadyApp({
   );
 
   React.useEffect(() => watchSystemTheme(settings.theme), [settings.theme]);
+
+  // 恢复、重置和设置变更后刷新应用状态（security-design 9）。
+  React.useEffect(() => {
+    let active = true;
+    const unsubscribe = services.bus.subscribe((event) => {
+      if (event.kind !== 'restore' && event.kind !== 'reset' && event.kind !== 'settings') return;
+      const kind = event.kind;
+      void (async () => {
+        try {
+          const fresh = await services.settings.get();
+          const people =
+            kind === 'settings' ? null : await services.facts.listPeople({ includeArchived: true });
+          if (!active) return;
+          if (i18n.language !== fresh.language) await i18n.changeLanguage(fresh.language);
+          syncThemeFromSettings(fresh.theme);
+          if (!active) return;
+          setSettings(fresh);
+          // 自己 updateSettings 触发的 settings 通知只重读，不导航、不改引导和当前人员。
+          if (people === null) return;
+          setOnboarding(!fresh.onboardingCompleted);
+          setCurrentPersonId((current) => {
+            const stillValid = people.some((person) => person.id === current && !person.archived);
+            return stillValid ? current : (people.find((person) => !person.archived)?.id ?? null);
+          });
+          // restore 回到总览，并把恢复摘要（人数、出行数）经路由 state 带过去，总览顶部显示一条可关闭的提示；
+          // reset 后引导由 onboarding 状态显示，路由同样回到根路径，没有提示。
+          let state: RestoreNoticeState | undefined;
+          if (kind === 'restore') {
+            const trips = await services.facts.listTrips({ profileId: 'all' }).catch(() => null);
+            if (!active) return;
+            if (trips !== null) {
+              state = { restoreSummary: { people: people.length, trips: trips.length } };
+            }
+          }
+          navigate('/', { replace: true, ...(state ? { state } : {}) });
+        } catch (error) {
+          logErrorCode(isStorageFailure(error) ? error.reason : 'STORAGE_OPEN_FAILED');
+        }
+      })();
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [services, i18n, navigate]);
 
   const updateSettings = React.useCallback(
     async (patch: Partial<LocalSettingsInput>) => {

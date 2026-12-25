@@ -549,7 +549,242 @@
   },
   "reports": {
     "title": "报告",
-    "placeholder": "这个功能还在开发中。"
+    "noPeople": "请先添加一位家庭成员，再生成报告。",
+    "disclaimer": "本报告不是 IRCC 官方表格，也不是法律意见。",
+    "incomplete": "未完成，不可作为结论。",
+    "csv": {
+      "title": "导出出行清单（CSV）",
+      "description": "把实际出行下载为 CSV 文件。同一个文件可以在“出行”里再次导入。",
+      "person": "人员",
+      "allFamily": "全家",
+      "from": "开始日期",
+      "to": "结束日期",
+      "rangeError": "开始日期不能晚于结束日期。",
+      "archivedNote": "已归档的人导出的行，再导入时会被跳过。需要导入的话，请先把这个人恢复为未归档。",
+      "count": "这个范围内有 {{count}} 次出行",
+      "noTrips": "这个范围内没有出行。仍可导出只含表头的文件。",
+      "export": "导出 CSV",
+      "exporting": "正在导出…",
+      "exported": "文件已生成，已交给浏览器下载。",
+      "exportFailed": "没有生成文件，数据没有改动。",
+      "loadFailed": "暂时无法读取出行（错误代码 {{code}}）。"
+    },
+    "report": {
+      "title": "计算报告",
+      "description": "先预览报告，再用浏览器打印或存为 PDF。",
+      "person": "人员",
+      "rules": "规则",
+      "ruleBoth": "PR 和入籍",
+      "rulePr": "PR 居住义务",
+      "ruleCitizenship": "入籍在加拿大天数",
+      "evaluationDate": "评估日期",
+      "evaluationDateInvalid": "请按 YYYY-MM-DD 填写真实存在的日期。",
+      "computing": "正在计算…",
+      "print": "打印或存为 PDF",
+      "printDisabled": "计算完成后才能打印。",
+      "failed": "没有生成报告（错误代码 {{code}}）。",
+      "previewLabel": "报告预览"
+    },
+    "document": {
+      "title": "Resiva 计算报告",
+      "generatedBy": "由 Resiva 生成",
+      "generatedAt": "生成时间：{{time}}",
+      "evaluationDate": "评估日期：{{date}}",
+      "person": "人员：{{name}}"
+    },
+    "facts": {
+      "title": "使用的记录",
+      "trackingStart": "开始记录日期：{{date}}",
+      "statusTitle": "身份区间",
+      "coverageTitle": "记录覆盖",
+      "exceptionsTitle": "PR 例外",
+      "exclusionsTitle": "入籍排除期",
+      "none": "无。",
+      "tripsTitle": "出行",
+      "tripsRange": "{{from}} 至 {{to}} 的出行",
+      "noTrips": "这个范围内没有出行。",
+      "columnDeparture": "离开",
+      "columnReturn": "返回",
+      "columnDestinations": "目的地",
+      "columnPurpose": "目的",
+      "columnNotes": "备注",
+      "ongoing": "进行中"
+    },
+    "results": {
+      "title": "规则结果",
+      "state": "结果：{{state}}",
+      "confirmedDays": "已计入天数：{{days}}",
+      "unknownDays": "位置未知的天数：{{days}}",
+      "targetDays": "要求天数：{{days}}",
+      "window": "窗口：{{from}} 至 {{to}}",
+      "version": "规则版本 {{version}}",
+      "reviewedOn": "来源核对日期：{{date}}",
+      "sources": "官方来源",
+      "warnings": "警告",
+      "assumptions": "计算假设",
+      "missing": "还需要补充",
+      "incompleteNote": "上面的天数按目前的记录显示，结果并不完整。"
+    }
+  },
+  "backup": {
+    "title": "备份和恢复",
+    "description": "把全部记录保存为一个文件，或者从备份文件、恢复点把记录找回来。",
+    "lastExport": "上次导出备份：{{time}}",
+    "neverExported": "从未备份。",
+    "exportBackup": "导出完整备份",
+    "restoreBackup": "从备份恢复",
+    "nothingToBackUp": "还没有可以备份的记录。",
+    "count": {
+      "people": "{{count}} 个人",
+      "trips": "{{count}} 条出行",
+      "plannedTrips": "{{count}} 条计划"
+    },
+    "countsLine": "{{people}}、{{trips}}、{{plannedTrips}}",
+    "export": {
+      "title": "导出完整备份",
+      "body": "备份文件没有加密，包含全家的敏感记录，请妥善保管。",
+      "confirm": "导出并下载",
+      "exporting": "正在生成备份…",
+      "done": "备份已生成，已交给浏览器下载。",
+      "dropped": "有 {{count}} 条记录无法读取，没有放进备份。",
+      "tooLarge": "备份超过 50 MB，没有下载。",
+      "failed": "没有生成备份，数据没有改动。"
+    },
+    "restore": {
+      "title": "从备份恢复",
+      "pointTitle": "恢复到这个恢复点",
+      "chooseFile": "选择备份文件",
+      "fileHint": "只接受 Resiva 生成的 .json 备份文件，最大 50 MB。文件只在这个窗口里读取，不会上传。",
+      "checking": "正在检查文件…",
+      "stopChecking": "停止检查",
+      "checkStopped": "已停止检查，数据没有改动。",
+      "rejected": "这个文件不能用来恢复，数据没有改动。",
+      "previewTitle": "恢复前请确认",
+      "backupInfo": "备份生成于 {{time}}，来自 Resiva {{version}}",
+      "pointInfo": "恢复点生成于 {{time}}",
+      "inBackup": "备份里有：{{counts}}",
+      "onDevice": "这台设备上现在有：{{counts}}",
+      "replaceNote": "恢复会用备份里的记录替换这台设备上的全部记录。现有记录会先存为一个恢复点。",
+      "conflictsTitle": "有 {{count}} 组出行日期重叠",
+      "conflictItem": "{{name}}：{{from}} 至 {{to}} 的出行，与 {{otherFrom}} 至 {{otherTo}} 的出行重叠",
+      "conflictNote": "重叠的出行会照原样恢复，恢复后可以再修改。",
+      "corruptNote": "这个恢复点里有 {{count}} 条记录，应用读不出来。它们会照原样恢复，修好之前应用会跳过它们。",
+      "deviceUnreadable": "本设备有 {{count}} 条记录无法读取，它们会原样留在恢复点里。",
+      "otherTabNote": "如果 Resiva 在其他标签页里也开着，恢复后请关闭或刷新那个标签页。",
+      "otherTabChanged": "检查文件期间，你的记录在其他标签页里被改动了。请重新选择文件。",
+      "confirm": "替换全部记录",
+      "restoring": "正在恢复…请不要关闭这个窗口。",
+      "done": "已恢复 {{people}}、{{trips}}。",
+      "doneHint": "可以在设置的恢复点里回到恢复之前。",
+      "failed": "恢复没有成功，数据没有改动。",
+      "problemsTitle": "发现 {{count}} 处问题",
+      "problemsShown": "显示前 {{shown}} 处。",
+      "problemItem": "{{table}}，第 {{number}} 条，字段 {{field}}：{{reason}}",
+      "problemItemNoField": "{{table}}，第 {{number}} 条：{{reason}}",
+      "reason": {
+        "NOT_JSON_FILE": "请选择以 .json 结尾的文件。",
+        "FILE_TOO_LARGE": "文件超过 50 MB，没有读取。",
+        "BAD_ENCODING": "文件不是有效的 UTF-8 文本。",
+        "READ_FAILED": "无法读取这个文件，请重新选择。",
+        "INVALID_FILE": "这不是有效的 Resiva 备份文件。",
+        "NEWER_BACKUP_VERSION": "这个备份来自更新版本的 Resiva，请先更新应用。",
+        "UNSUPPORTED_VERSION": "不支持这个备份版本。"
+      }
+    },
+    "table": {
+      "households": "家庭",
+      "people": "人员",
+      "statusPeriods": "身份区间",
+      "coveragePeriods": "覆盖区间",
+      "ruleExceptions": "PR 例外",
+      "exclusionPeriods": "排除期",
+      "documents": "证件",
+      "trips": "出行",
+      "tripParticipations": "出行参与记录",
+      "scenarios": "方案",
+      "plannedTrips": "计划出行",
+      "plannedParticipations": "计划参与记录",
+      "settings": "设置"
+    },
+    "problem": {
+      "INVALID": "值不合法",
+      "EXTRA_FIELD": "出现了多余的字段",
+      "DUPLICATE_ID": "编号重复",
+      "MISSING_REFERENCE": "引用的记录不在文件里",
+      "NO_PARTICIPATION": "这次出行没有出行人",
+      "LIMIT_EXCEEDED": "记录数量超过上限",
+      "COUNT_MISMATCH": "数量对不上"
+    },
+    "points": {
+      "title": "恢复点",
+      "description": "在恢复、重置或导入出行之前，Resiva 会把当时的记录存在这里。这台设备上保留最近 3 个，恢复点不会放进备份文件。",
+      "empty": "还没有恢复点。",
+      "item": "{{time}}，{{reason}}",
+      "reason": {
+        "before-restore": "恢复之前",
+        "before-reset": "重置之前",
+        "before-import": "导入出行之前"
+      },
+      "restoreTo": "恢复到这个点",
+      "restoreToAria": "恢复到 {{time}} 的恢复点",
+      "download": "下载为备份文件",
+      "downloadAria": "把 {{time}} 的恢复点下载为备份文件",
+      "downloaded": "恢复点已交给浏览器下载。",
+      "downloadFailed": "没有下载恢复点，数据没有改动。",
+      "loadFailed": "暂时无法读取恢复点（错误代码 {{code}}）。"
+    },
+    "reminder": {
+      "enable": "提醒我导出备份",
+      "frequency": "提醒间隔",
+      "option": {
+        "7": "每 7 天",
+        "30": "每 30 天",
+        "90": "每 90 天"
+      },
+      "saveFailed": "没有保存成功，提醒设置没有改动。"
+    },
+    "banner": {
+      "overdue": "已经 {{count}} 天没有导出备份了。",
+      "never": "还没有导出过备份。",
+      "export": "导出备份",
+      "dismiss": "关闭",
+      "dismissFailed": "没有保存成功，提醒没有关闭。"
+    },
+    "afterImport": "导入前的记录已存为恢复点。想回到导入前，请打开设置，在“备份和恢复”里操作。"
+  },
+  "privacy": {
+    "title": "隐私和本地数据",
+    "onlyDevice": "你的记录只保存在这台设备的这个浏览器里，不会发送到任何服务器。",
+    "risksTitle": "出现下面这些情况，数据可能丢失：",
+    "risk": {
+      "clearData": "在浏览器里清除这个网站的数据",
+      "incognito": "使用无痕或隐私模式",
+      "uninstall": "卸载浏览器或应用",
+      "changeAddress": "换了网址打开 Resiva"
+    },
+    "notEncrypted": "浏览器存储没有加密，建议开启设备锁屏。",
+    "backupAdvice": "请定期导出备份，并放在安全的地方。",
+    "persistence": {
+      "title": "存储状态",
+      "granted": "浏览器已同意保留数据，但遇到上面的情况仍然可能丢失。",
+      "denied": "浏览器可能会清除数据。",
+      "unsupported": "这个浏览器无法说明是否会保留数据。"
+    },
+    "resetConfirmWord": "重置",
+    "reset": {
+      "open": "重置所有数据",
+      "title": "重置所有数据？",
+      "willDelete": "这会删除这台设备上的全部人员、身份区间、出行、计划和设置。",
+      "advice": "建议先导出一份备份。",
+      "exportFirst": "先导出备份",
+      "confirmLabel": "请输入“{{word}}”以确认",
+      "deleteRestorePoints": "同时删除这台设备上的恢复点",
+      "deleteRestorePointsHint": "不勾选：重置前会先把现有记录存为一个恢复点，之后可以找回。勾选：全部恢复点都会删除，无法撤销。",
+      "confirm": "重置",
+      "disabledReason": "输入的确认文字一致后，“重置”按钮才可用。",
+      "resetting": "正在重置…请不要关闭这个窗口。",
+      "failed": "重置没有成功，数据没有改动。"
+    }
   },
   "settings": {
     "title": "设置",
@@ -779,7 +1014,6 @@
     "result": {
       "title": "导入完成",
       "summary": "已导入 {{count}} 条出行，跳过 {{skipped}} 行。",
-      "noRestorePoint": "导入前没有自动建恢复点（备份和恢复功能上线后会补上）。如果导错了，需要逐条删除。",
       "done": "完成"
     },
     "saveFailed": "出行没有保存成功，数据没有任何改动，请重试。",

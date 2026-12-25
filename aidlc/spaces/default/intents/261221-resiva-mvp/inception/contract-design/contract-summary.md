@@ -330,6 +330,8 @@ operations:
 
 **U5 写回**：`planned` 通知（已有类别）在事务提交成功之后发出：`savePlannedTrip`、`deletePlannedTrip`、`deleteScenario` 各发一条，`profileIds` 为改动前后参与人的并集。`convertToActual` 提交后发两条：`trip`（实际去了的人）和 `planned`（全部原参与人）。`deletePerson` 删除计划参与记录时同时发 `planned`。失败的写入不发通知。
 
+**U6 写回（只追加）**：新增通知类别 `restore` 和 `reset`（枚举里已有，`packages/domain/src/contracts/events.ts`）。`replaceAll` 在事务提交后发 `restore`，`resetAll` 发 `reset`，`profileIds` 为恢复或重置前后全部人员的并集；`importTrips` 仍发 `trip`。失败的写入不发通知。`App` 订阅 `restore`、`reset`、`settings`，重读设置和人员，重新应用语言和主题，重新决定显示引导还是主界面。
+
 ### C4 计划存储接口和规划计算（U5）
 
 计划行程和实际出行分开存放（ADR-003、FR13.1）。
@@ -418,6 +420,8 @@ LocalSettings:
 
 **U4 写回**：`LocalSettings` 新增可选 `documentReminderDays`，`citizenshipSafetyMarginDays` 加上限 365；数据格式版本不变。读出前先规范化（余量非数字或非整数按 30，小于 0 按 0，大于 365 按 365；提醒范围缺省或不合法按 180），写入严格校验。C1 `HouseholdFactsRepository` 新增只读方法 `listDocumentsForProfiles(profileIds): Promise<{ documents: DocumentMetadata[]; skipped: number }>`，一次读取多人证件，无法解析的行跳过并计数。
 
+**U6 写回（C5 设置）**：`LocalSettings` 新增两个可选字段 `backupReminderEnabledAt`（最近一次打开提醒开关的时间）和 `backupReminderDismissedAt`（最近一次关闭总览上那条提醒的时间），都是日期时间；关闭开关时两者都清空。`backupReminderFrequencyDays` 由"整数，至少 1"更正为只能取 7、30、90；读出前规范化：缺省或不合法按 30，两个新字段不合法时去掉。是否显示提醒由纯函数 `isBackupReminderDue(settings, today)` 判断（起点为 `lastBackupAt` 的日期，没有时用 `backupReminderEnabledAt`；今天不早于起点加频率天数，并且没有关闭过或今天不早于关闭日期加频率天数；开关关闭时不显示）。数据格式版本升到 4（见 C7）。
+
 ### C6 跨组件事务（DataTransaction）
 
 恢复备份、重置数据和 CSV 导入要同时写多个组件的数据，必须整体成功或整体不生效（FR16.2、FR17.2、FR18.3）。
@@ -444,6 +448,27 @@ export interface DataTransaction {
 - **偏离（Q4）**：不建 `before-import` 恢复点，`ImportBatch` 不存储（只是界面上的摘要）。事后可按 `source` 等于批次标记找出一次导入的全部参与记录，留给 U6 做恢复点或按批次删除。
 - **`ImportContext`（C6 的检查输入，`packages/domain/src/import/validateImport.ts`，供存储层的重新检查引用）**：`{ today: IsoDate; people: ReadonlyArray<{ id: Id; nickname: string; archived: boolean }>; existingTripsByProfile: ReadonlyMap<Id, ReadonlyArray<{ id: Id; departureDate: IsoDate; returnDate: IsoDate | null }>> }`。`existingTripsByProfile` 为每个人已有的实际出行，进行中的返回日期为 `null`。`checkGroupsAgainstContext(groups, context)` 返回 `{ ok: true }` 或 `{ ok: false, problems: Array<{ groupIndex, profileId, reason: 'NOT_FOUND' | 'PERSON_ARCHIVED' | 'DUPLICATE_EXISTING' | 'TRIP_OVERLAP' }> }`，只读，不修改输入。
 - **C1 内部**：写入核心新增同步函数 `buildTripRecords(tripInput, options?: { source?: string })`，只生成 `Trip` 和 `TripParticipation` 记录；`writeTripInTx` 改为 `loadPlanContext`、`findTripParticipantIssues`、`buildTripRecords`、`add` 和 `bulkAdd`，签名和行为不变。导入不用 `findTripParticipantIssues`，用重叠索引检查。
+
+**U6 写回（C6 的方法）**：以下取代上面草案里 `replaceAll`、`resetAll`、`createRestorePoint` 的写法；`DataTransaction` 接口从 U6 起定义在 `packages/domain/src/contracts/backup.ts`（`importCalendar.ts` 里不再有它，从 `@resiva/domain` 导入的路径不变）。
+
+```typescript
+export interface DataTransaction {
+  importTrips(groups, options?): Promise<Result<ImportSummary>>;   // U7 签名不变
+  exportBackup(): Promise<Result<{ payload: BackupPayload; droppedCount: number }>>;
+  replaceAll(input: { source: 'file'; payload: BackupPayload } | { source: 'restorePoint'; id: Id }): Promise<Result<RestoreSummary>>;
+  resetAll(options: { keepRestorePoint: boolean; language: Language }): Promise<Result<void>>;   // 草案无参数，更正
+  listRestorePoints(): Promise<Result<ReadonlyArray<RestorePointSummary>>>;   // 只读元数据表，最新的在最前
+  getRestorePoint(id: Id): Promise<Result<{ summary: RestorePointSummary; tables: RawBackupTables }>>;   // 原样行，不是 BackupPayload
+}
+```
+
+- `createRestorePoint(reason)` 不再是公开方法：它改为内部函数 `snapshotToRestorePoint`，只在 `replaceAll`、`resetAll`、`importTrips` 的事务里调用。
+- `replaceAll` 的参数：`file` 时入口再检查一次（不通过返回 `VALIDATION_FAILED`，什么都不写）；`restorePoint` 时在事务里读出内容，版本低于当前版本的先升级。成功后返回 `RestoreSummary`（`people`、`trips`、`plannedTrips` 三个数量）。
+- `getRestorePoint` 返回原样的行（`tables`）而不是 `BackupPayload`：恢复点按原样保存，下载时才升级、剔除损坏行并自检。草案和功能规格第 10 节写的 `Promise<Result<BackupPayload>>` 以这里为准。
+- `importTrips` 在同一个事务里先建 `before-import` 恢复点，再照 U7 的步骤写入；上面 U7 写回里"不建 `before-import` 恢复点"的偏离由此取消。
+- 事务表集：`replaceAll`、`resetAll`、`importTrips` 覆盖 15 张表（13 张数据表加 `restorePoints`、`restorePointData`）；`exportBackup` 是只读事务，覆盖 13 张数据表。任何一步抛错，Dexie 回滚全部，两张恢复点表也回到原样。
+- `resetAll` 清空后写入一条新的 `Household`（新 id，写法与首次打开相同）和默认设置（语言为参数 `language`，`onboardingCompleted` 为 false）；`keepRestorePoint` 为假时同一个事务里清空两张恢复点表。
+- 通知见 C3 的 U6 写回：提交后才发。
 
 ### C7 JSON 备份格式（对外正式约定）
 
@@ -482,6 +507,17 @@ notIncluded: [RestorePoint, ImportBatch, 计算结果]   # 恢复点和导入记
 
 **U2 写回（版本号）**：本地数据格式从 U2 起为版本 2（新增 `ruleExceptions`、`exclusionPeriods`、`documents` 三张表，升级函数只把 households 和 settings 记录的 `schemaVersion` 改为 2）。备份功能在 U6 才建，此前没有备份文件，所以"第一版为 1"改为：备份第一版的 `schemaVersion` 取 U6 建备份时的本地数据版本（至少为 2）。
 
+**U6 写回（C7 备份格式）**：
+
+- **版本**：U6 导出的备份 `schemaVersion` 为 4（本地数据格式版本 4：新增 `restorePoints` 和 `restorePointData` 两张表，升级只建表并把 households 和 settings 的 `schemaVersion` 改为 4）。上面 yaml 里的 `const: 1` 作废（U2 写回已说明）。
+- **`data` 的完整键**：`household`、`people`、`statusPeriods`、`coveragePeriods`、`ruleExceptions`、`exclusionPeriods`、`documents`、`trips`、`tripParticipations`、`scenarios`、`plannedTrips`、`plannedParticipations`、`settings`。上面 yaml 里漏写了 `plannedTrips`（U5 写回已补）。
+- **`notIncluded`**：恢复点（含 `restorePoints`、`restorePointData` 两张表）、导入摘要、计算结果都不进备份文件，也不随恢复或重置被覆盖（重置时可选同时删除）。
+- **文件形式**：导出用紧凑 JSON（不缩进），UTF-8，文件名 `resiva-backup-YYYY-MM-DD.json`；恢复和导出的上限都是 50 MB（52,428,800 字节）；导出超过上限时不下载。
+- **迁移链**：备份迁移是作用在"表形状"（13 个键，每个是行数组，`households` 和 `settings` 也是数组）上的纯函数，放在 `packages/persistence/src/migrations/backup.ts`：2 → 3 补三张计划表为空数组，3 → 4 只改版本号；每一步同时改 `households` 和 `settings` 行的 `schemaVersion`。备份文件的 `data` 与表形状用 `dataToTables`、`tablesToData` 互转，恢复点直接存表形状，所以两者共用同一套迁移。版本 1 的备份不存在，按 `INVALID_FILE` 拒绝（"不支持的备份版本"）。
+- **校验**：恢复用写入时的 strict 结构（现有结构加 `.strict()`，多余字段包括 `__proto__` 一律拒绝，定义在 `contracts/backup.ts`），再做关联检查：各表 `id` 不重复；只有一个 `household`，每个人的 `householdId` 指向它；五类按人的记录、证件和参与记录的 `profileId` 指向存在的人；参与记录的 `tripId` 指向存在的出行，每次出行至少一条参与记录；计划参与记录的 `plannedTripId`、计划的 `scenarioId` 指向存在的记录；计划不超过 200 条；`settings.id` 为 `local`。任何一项不通过是 `INVALID_FILE`，最多列 20 条问题，每条只有表名、第几条、字段、原因代码，不含值。同一个人的实际出行互相重叠只报告为冲突，不阻止恢复。
+- **导出保证**：导出时库里已损坏的行不放进备份，依赖它们的行一起剔除，再对结果跑一遍恢复检查自检，所以导出的文件一定能通过恢复检查。恢复点则原样保存损坏行。
+- **往返契约**：备份、重置、再恢复之后，13 张表逐行相等，`settings` 等于备份里的 `settings`（导出时 `lastBackupAt` 同时写进文件），每个人的 PR 和入籍结果相同。
+
 ### C8 CSV 出行格式（列定义，不做版本管理）
 
 ```yaml
@@ -509,6 +545,13 @@ escaping: >
 - **规范化**：`person`、`purpose`、`notes` 去掉首尾空格；`destinations` 转大写并按字母排序；`status` 转小写；`notes` 开头导出时加的一个单引号去掉。存储的是规范化后的值。
 - **合并键**：离开日期、返回日期（含空）、规范化后的目的地列表、`purpose`、`notes`、`status`。合并键相同的行合并为一条共享出行，每行成为一位参与人；同一组里同一个人的第二行起为 `DUPLICATE_ROW`。
 - **重叠**：判断只用 `tripsOverlap`；预览时先判 `DUPLICATE_EXISTING` 再判 `TRIP_OVERLAP`，文件内不同组的行互相重叠时都标 `ROW_OVERLAP`。行级原因代码 `PERSON_NOT_FOUND`、`PERSON_AMBIGUOUS`、`MUST_BE_EMPTY`、`DUPLICATE_ROW`、`DUPLICATE_EXISTING`、`ROW_OVERLAP` 只用在导入预览里，不进 `IssueCode` 和 `DOMAIN_ERROR_CODES`。
+
+**U6 写回（C8 导出，并更正 U7 的导入规则）**：
+
+- **导出**（`packages/domain/src/import/csvWriter.ts`，`buildTripCsv`、`escapeCell`）：以 `=`、`+`、`-`、`@`、制表符、回车或单引号 `'` 开头的单元格前加一个单引号（以单引号开头的也加，上面 yaml 里的列表因此多一个 `'`）；含逗号、引号、回车、换行的单元格整格加引号，引号写两遍。UTF-8 带 BOM，CRLF 行尾，固定的七个英文列名；进行中的出行 `return_date` 留空、`status` 为 `ongoing`，其余为 `actual`；目的地用 `;` 连接；每个参与人的每次出行一行，按昵称、离开日期、返回日期排序；只导出实际出行。
+- **导入的对称规则**（更正 U7 写回里"`notes` 开头导出时加的一个单引号去掉"）：`person`、`purpose`、`notes` 三列，先 `trim()`，再 `unguardCell`：第一个字符是单引号、第二个字符属于 `=`、`+`、`-`、`@`、制表符、回车或单引号时，去掉第一个字符，其他情况原样保留（用户手写的 `'abc` 不再被改成 `abc`）。字段长度（`purpose` 200、`notes` 2,000）在去掉前缀之后检查。`destinations`、`status` 和两个日期列的合法值不会以这些字符开头，不受影响。`unguardCell` 与 `escapeCell` 同在 `csvWriter.ts`，用同一组字符。
+- **每格上限**：解析器每格上限由 2,000 改为 2,001 字符（`IMPORT_MAX_CELL_LENGTH`），只多出防公式前缀的一位；NFR2.19 的防护意图不变。2,000 字符、以 `=` 开头的备注可以往返。
+- **往返范围**：对首尾没有空白的值成立；首尾有空白的值导入时会被 `trim`。导出的文件可以原样再导入的前提是这些人都存在且未归档，已归档的人导出的行再导入时会被跳过。
 
 ## 5. 契约负责规则
 

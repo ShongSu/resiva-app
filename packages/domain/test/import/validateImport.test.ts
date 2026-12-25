@@ -229,17 +229,28 @@ describe('import check: fields and people (step 1 and 2)', () => {
     expect(result.preview.valid[0]).toMatchObject({ rowNumber: 7, person: 'Test Mom' });
   });
 
-  it('T7 notes keep text starting with = as is and lose exactly one leading apostrophe', () => {
+  it('T7 notes lose one leading apostrophe only when it guards a formula character or another apostrophe', () => {
+    // U6：与导出对称（unguardCell）。单引号后跟 = + - @ 制表符 回车 或单引号时去掉一个；
+    // 其他情况（用户手写的 'abc）原样保留。
     const result = checkRows(
       [
         actualRow('Test Mom', '2026-01-01', '2026-01-02', { notes: "'=1+1" }),
         actualRow('Test Mom', '2026-02-01', '2026-02-02', { notes: '=1+1' }),
         actualRow('Test Mom', '2026-03-01', '2026-03-02', { notes: "''x" }),
         actualRow('Test Mom', '2026-04-01', '2026-04-02', { notes: '  ' }),
+        actualRow('Test Mom', '2026-05-01', '2026-05-02', { notes: "'abc" }),
+        actualRow('Test Mom', '2026-05-10', '2026-05-11', { notes: "'\tabc" }),
       ],
       context,
     );
-    expect(result.groups.map((group) => group.notes)).toEqual(['=1+1', '=1+1', "'x", undefined]);
+    expect(result.groups.map((group) => group.notes)).toEqual([
+      '=1+1',
+      '=1+1',
+      "'x",
+      undefined,
+      "'abc",
+      '\tabc',
+    ]);
   });
 
   it('R1 a notes cell over 2,000 characters is TOO_LONG on notes; the row is skipped', () => {

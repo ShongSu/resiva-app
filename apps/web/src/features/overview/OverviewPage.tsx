@@ -9,9 +9,11 @@ import { ErrorBoundary } from '../../app/ErrorBoundary';
 import { useToday } from '../../lib/useToday';
 import { PersonSwitcher } from '../people/PersonSwitcher';
 import { TripForm } from '../trips/TripForm';
+import { BackupReminderBanner } from './BackupReminderBanner';
 import { CalculationDateBar } from './CalculationDateBar';
 import { DocumentReminders } from './DocumentReminders';
 import { PersonResultSection } from './PersonResultSection';
+import { RestoreDoneNotice } from './RestoreDoneNotice';
 
 function QuickAddTripButton({ profileId }: { profileId: Id }) {
   const { t } = useTranslation();
@@ -85,6 +87,8 @@ export function OverviewPage() {
   return (
     <div className="grid min-w-0 gap-5" data-testid="overview-page">
       <h1 className="text-2xl font-bold">{t('overview.title')}</h1>
+      <RestoreDoneNotice />
+      <BackupReminderBanner />
       {person ? (
         <>
           <CalculationDateBar today={today} value={calculationDate} onChange={setCalculationDate} />

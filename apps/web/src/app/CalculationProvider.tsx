@@ -42,6 +42,17 @@ interface CalculationContextValue {
     evaluationDate: IsoDate,
   ) => Promise<RuleEvaluation | null>;
   readonly peek: (ruleId: RuleId, profileId: Id, evaluationDate: IsoDate) => RuleEvaluation | null;
+  readonly computeReport: (
+    profileId: Id,
+    evaluationDate: IsoDate,
+    rules: ReadonlyArray<RuleId>,
+  ) => Promise<Result<ReportComputation>>;
+}
+
+/** 报告用的计算结果：同一份快照加上每条规则的结果（顺序同 `rules`）。 */
+export interface ReportComputation {
+  readonly snapshot: PersonFactsSnapshot;
+  readonly results: ReadonlyArray<RuleEvaluation>;
 }
 
 const CalculationContext = React.createContext<CalculationContextValue | null>(null);
@@ -165,14 +176,39 @@ export function CalculationProvider({
     [knownThrough, resultCache],
   );
 
+  // 报告：与总览共用快照缓存和 knownThrough；结果不写缓存，由调用方持有。
+  const computeReport = React.useCallback(
+    async (
+      profileId: Id,
+      evaluationDate: IsoDate,
+      rules: ReadonlyArray<RuleId>,
+    ): Promise<Result<ReportComputation>> => {
+      const snapshot = await getSnapshot(profileId);
+      if (!snapshot.ok) return snapshot;
+      const results: RuleEvaluation[] = [];
+      for (const ruleId of rules) {
+        const input = { snapshot: snapshot.value, evaluationDate, knownThrough };
+        const result =
+          ruleId === CITIZENSHIP_RULE_ID
+            ? evaluateCitizenshipResidency(input)
+            : evaluatePrResidency(input);
+        if (!result.ok) return result;
+        results.push(result.value);
+      }
+      return { ok: true, value: { snapshot: snapshot.value, results } };
+    },
+    [getSnapshot, knownThrough],
+  );
+
   const value = React.useMemo<CalculationContextValue>(
     () => ({
       knownThrough,
       evaluate,
       peek,
+      computeReport,
       versionOf: (profileId) => versions[profileId] ?? 0,
     }),
-    [knownThrough, evaluate, peek, versions],
+    [knownThrough, evaluate, peek, computeReport, versions],
   );
   return <CalculationContext.Provider value={value}>{children}</CalculationContext.Provider>;
 }
@@ -239,6 +275,13 @@ export function useRuleEvaluation(
   // 键变了但新结果还没出来时显示骨架占位，不显示上一个人的结果。
   if (state.key !== key) return { evaluation: null, computing: true };
   return state;
+}
+
+/** 报告页用：读取快照并计算所选规则（引擎只在本文件调用）。 */
+export function useComputeReport(): CalculationContextValue['computeReport'] {
+  const context = React.useContext(CalculationContext);
+  if (!context) throw new Error('CALCULATION_CONTEXT_MISSING');
+  return context.computeReport;
 }
 
 /** 当前人员在某个评估日的 PR 结果。 */

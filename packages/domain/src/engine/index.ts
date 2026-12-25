@@ -37,6 +37,19 @@ export {
   type DayCountsByStatus,
   type DaySummary,
 } from './calendar';
+export {
+  buildReportFacts,
+  type ReportFacts,
+  type ReportRule,
+  type ReportRuleResult,
+  type ReportTripRow,
+} from './report';
+export {
+  BACKUP_REMINDER_FREQUENCIES,
+  DEFAULT_BACKUP_REMINDER_DAYS,
+  isBackupReminderDue,
+  type BackupReminderSettings,
+} from './backupReminder';
 export { findTripOverlap, tripsOverlap, type TripCandidate, type TripDates } from './overlap';
 export {
   computeOriginalShared,

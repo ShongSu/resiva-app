@@ -394,14 +394,14 @@ describe('U7 存储：只新增，入口校验', () => {
     expect(storage.events).toHaveLength(0);
   });
 
-  it('数据库仍是 13 张表、数据格式版本仍是 3', async () => {
+  it('数据库是 15 张表（13 张数据表加两张恢复点表）、数据格式版本是 4', async () => {
     const storage = await setupStorage();
     const { groups } = await setupT2(storage);
     await storage.dataTransaction.importTrips(groups);
-    expect(SCHEMA_VERSION).toBe(3);
-    expect(storage.db.verno).toBe(3);
-    expect(storage.db.tables).toHaveLength(13);
-    expect([...storage.db.backendDB().objectStoreNames]).toHaveLength(13);
+    expect(SCHEMA_VERSION).toBe(4);
+    expect(storage.db.verno).toBe(4);
+    expect(storage.db.tables).toHaveLength(15);
+    expect([...storage.db.backendDB().objectStoreNames]).toHaveLength(15);
   });
 });
 
@@ -498,30 +498,34 @@ describe('U7 存储：调用次数', () => {
 });
 
 describe('U7 存储：规模', () => {
-  it('5,000 组、同一人已有 1,000 次出行：全部写入，已有记录不变，固定上限 5 秒', async () => {
-    const storage = await setupStorage();
-    const mom = await createPerson(storage, 'Test Mom');
-    const existingGroups = chain(mom, '1990-01-01', 1000);
-    expect((await storage.dataTransaction.importTrips(existingGroups)).ok).toBe(true);
-    const before = await snapshot(storage);
-    expect(before.trips).toHaveLength(1000);
-    storage.events.length = 0;
-    const groups = chain(mom, '1990-01-01', 5000, 3 * 1000 + 3);
+  it(
+    '5,000 组、同一人已有 1,000 次出行：全部写入，已有记录不变，固定上限 10 秒（含导入前恢复点）',
+    { timeout: 30_000 },
+    async () => {
+      const storage = await setupStorage();
+      const mom = await createPerson(storage, 'Test Mom');
+      const existingGroups = chain(mom, '1990-01-01', 1000);
+      expect((await storage.dataTransaction.importTrips(existingGroups)).ok).toBe(true);
+      const before = await snapshot(storage);
+      expect(before.trips).toHaveLength(1000);
+      storage.events.length = 0;
+      const groups = chain(mom, '1990-01-01', 5000, 3 * 1000 + 3);
 
-    const started = performance.now();
-    const result = await storage.dataTransaction.importTrips(groups);
-    const elapsed = performance.now() - started;
+      const started = performance.now();
+      const result = await storage.dataTransaction.importTrips(groups);
+      const elapsed = performance.now() - started;
 
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.value.trips).toBe(5000);
-    expect(result.value.participations).toBe(5000);
-    expect(await storage.db.trips.count()).toBe(6000);
-    expect(await storage.db.tripParticipations.count()).toBe(6000);
-    const after = await snapshot(storage);
-    const afterIds = new Set(after.trips.map((row) => row.id));
-    for (const row of before.trips) expect(afterIds.has(row.id)).toBe(true);
-    expect(storage.events).toHaveLength(1);
-    expect(elapsed).toBeLessThan(5000);
-  }, 60_000);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.trips).toBe(5000);
+      expect(result.value.participations).toBe(5000);
+      expect(await storage.db.trips.count()).toBe(6000);
+      expect(await storage.db.tripParticipations.count()).toBe(6000);
+      const after = await snapshot(storage);
+      const afterIds = new Set(after.trips.map((row) => row.id));
+      for (const row of before.trips) expect(afterIds.has(row.id)).toBe(true);
+      expect(storage.events).toHaveLength(1);
+      expect(elapsed).toBeLessThan(10_000);
+    },
+  );
 });

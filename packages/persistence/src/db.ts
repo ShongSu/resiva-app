@@ -9,6 +9,8 @@ import type {
   PersonProfile,
   PlannedParticipation,
   PlannedTrip,
+  RawBackupTables,
+  RestorePointSummary,
   RuleException,
   Scenario,
   StatusPeriod,
@@ -23,6 +25,12 @@ import {
   SCHEMA_VERSION,
   type Migration,
 } from './migrations';
+
+/** `restorePointData` 表里的一行：恢复点建立时各表的原样行。 */
+export interface StoredRestorePointData {
+  readonly id: Id;
+  readonly tables: RawBackupTables;
+}
 
 /** IndexedDB 数据库 resiva（infrastructure-specification"Infrastructure Services"）。 */
 export class ResivaDb extends Dexie {
@@ -39,6 +47,10 @@ export class ResivaDb extends Dexie {
   declare scenarios: EntityTable<Scenario, 'id'>;
   declare plannedTrips: EntityTable<PlannedTrip, 'id'>;
   declare plannedParticipations: EntityTable<PlannedParticipation, 'id'>;
+  /** U6：恢复点元数据（列表只读这张表）。 */
+  declare restorePoints: EntityTable<RestorePointSummary, 'id'>;
+  /** U6：恢复点内容（原样行），只在恢复或下载时读一条。 */
+  declare restorePointData: EntityTable<StoredRestorePointData, 'id'>;
 
   constructor(name: string = DATABASE_NAME, migrations: ReadonlyArray<Migration> = MIGRATIONS) {
     super(name);
@@ -60,20 +72,24 @@ export interface OpenDatabaseOptions {
 
 export const defaultNewId = (): Id => crypto.randomUUID();
 
+/** 新的空 Household；首次打开和"重置所有数据"共用（timestamp 是调用方传入的 ISO 时间戳）。 */
+export function buildHousehold(timestamp: string, newId: () => Id): Household {
+  return {
+    id: newId(),
+    displayName: '',
+    schemaVersion: SCHEMA_VERSION,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+}
+
 /** 首次打开时自动建立唯一的 Household（functional-spec 第 8 节）。 */
 async function ensureHousehold(db: ResivaDb, now: () => string, newId: () => Id): Promise<void> {
   await db.transaction('rw', db.households, async () => {
     if ((await db.households.count()) > 0) {
       return;
     }
-    const timestamp = now();
-    await db.households.add({
-      id: newId(),
-      displayName: '',
-      schemaVersion: SCHEMA_VERSION,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    });
+    await db.households.add(buildHousehold(now(), newId));
   });
 }
 

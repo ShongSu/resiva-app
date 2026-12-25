@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { IsoDate } from '../calendar';
-import { IdSchema, IsoDateSchema, type Id, type Result } from './common';
+import { IdSchema, IsoDateSchema, type Id } from './common';
 import { isTripCountryCode } from './countries';
 
 /**
@@ -23,7 +23,8 @@ export type ImportColumn = (typeof IMPORT_COLUMNS)[number];
 /** 文件限制（security-requirements NFR2.18、NFR2.19）。 */
 export const IMPORT_MAX_FILE_BYTES = 1_048_576;
 export const IMPORT_MAX_ROWS = 5_000;
-export const IMPORT_MAX_CELL_LENGTH = 2_000;
+/** 每格上限：字段上限 2,000 加导出时防公式加的一个单引号（U6，NFR2.19、NFR2.22）。 */
+export const IMPORT_MAX_CELL_LENGTH = 2_001;
 export const IMPORT_MAX_CELLS_PER_ROW = 50;
 export const IMPORT_PURPOSE_MAX_LENGTH = 200;
 export const IMPORT_NOTES_MAX_LENGTH = 2_000;
@@ -152,13 +153,7 @@ export const ImportSummarySchema = z.object({
 });
 export type ImportSummary = z.infer<typeof ImportSummarySchema>;
 
-/** C6 `DataTransaction`：U7 只有 importTrips，其余方法由 U6 加。 */
-export interface DataTransaction {
-  importTrips(
-    groups: ReadonlyArray<ValidatedImportGroup>,
-    options?: { readonly markerFactory?: () => string },
-  ): Promise<Result<ImportSummary>>;
-}
+/** C6 `DataTransaction` 在 U6 起放在 `contracts/backup.ts`（同名导出，导入路径不变）。 */
 
 /** C2 `normalizeDays` 的第四个参数。 */
 export interface NormalizeDaysOptions {

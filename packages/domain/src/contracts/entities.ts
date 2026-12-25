@@ -235,8 +235,13 @@ export const LocalSettingsSchema = z.object({
   /** U4：证件到期提醒范围（天）；读出时缺省按 180。 */
   documentReminderDays: z.union([z.literal(90), z.literal(180), z.literal(365)]).optional(),
   backupReminderEnabled: z.boolean(),
-  backupReminderFrequencyDays: z.number().int().min(1).optional(),
+  /** U6：备份提醒频率（天），7、30 或 90；读出时缺省或不合法按 30（存储层规范化）。 */
+  backupReminderFrequencyDays: z.union([z.literal(7), z.literal(30), z.literal(90)]).optional(),
   lastBackupAt: DateTimeSchema.nullable(),
+  /** U6：最近一次打开备份提醒开关的时间；关闭开关时清空。 */
+  backupReminderEnabledAt: DateTimeSchema.optional(),
+  /** U6：最近一次关闭总览上备份提醒的时间；关闭开关时清空。 */
+  backupReminderDismissedAt: DateTimeSchema.optional(),
   onboardingCompleted: z.boolean(),
   schemaVersion: z.number().int().min(1),
 });

@@ -77,7 +77,9 @@ describe('App start-up', () => {
     expect(screen.getByTestId('skip-link')).toHaveFocus();
     expect(screen.getByTestId('skip-link')).toHaveAttribute('href', '#main');
     await user.click(screen.getByTestId('nav-reports-link'));
-    expect(await screen.findByText('This feature is still in development.')).toBeInTheDocument();
+    expect(await screen.findByTestId('reports-page')).toBeInTheDocument();
+    expect(screen.getByTestId('csv-export-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('calculation-report-panel')).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 });

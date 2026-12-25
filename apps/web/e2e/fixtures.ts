@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { test as base, expect, type Page, type Request } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -90,8 +92,22 @@ export const IMPORT_FILE_VALUES: ReadonlyArray<string> = [
   '2026-05-25',
 ];
 
+/**
+ * U6：备份和报告测试用的数据。出行目的以 `=` 开头，用来检查 CSV 导出再导入后原样回来；
+ * `e2e/data/report-trips.csv` 是给 Test Dad 的 60 次短途出行（让打印报告超过一页），
+ * 里面的日期从文件里读出，同样不得出现在任何请求里。
+ */
+export const BACKUP_TRIP_PURPOSE = '=Test purpose';
+export const REPORT_TRIPS_FILE = fileURLToPath(new URL('./data/report-trips.csv', import.meta.url));
+export const REPORT_TRIP_COUNT = 60;
+export const REPORT_TRIP_DATES: ReadonlyArray<string> = [
+  ...new Set(readFileSync(REPORT_TRIPS_FILE, 'utf8').match(/\d{4}-\d{2}-\d{2}/g) ?? []),
+];
+
 /** 不得出现在任何请求网址或请求体里的测试数据（NFR5.1）。 */
 export const SENSITIVE_VALUES: ReadonlyArray<string> = [
+  BACKUP_TRIP_PURPOSE,
+  ...REPORT_TRIP_DATES,
   EXPIRED_PASSPORT.expiry,
   EXPIRED_PASSPORT.nickname,
   SOON_PR_CARD.expiry,

@@ -17,4 +17,5 @@ export {
   type ImportRecheckResult,
   type ImportValidator,
 } from './validateImport';
+export { buildTripCsv, escapeCell, unguardCell, type TripCsvRow } from './csvWriter';
 export { buildTripCsvTemplate, TRIP_CSV_TEMPLATE_FILE_NAME } from './template';

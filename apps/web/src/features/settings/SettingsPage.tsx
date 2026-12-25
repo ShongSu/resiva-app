@@ -1,25 +1,20 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { THEMES, type LocalSettingsInput, type Theme } from '@resiva/domain';
-import { getPersistenceStatus, type PersistenceStatus } from '@resiva/persistence';
 import { resources, SUPPORTED_LANGUAGES } from '@resiva/i18n';
 import { Button, Input, Label } from '@resiva/ui';
 import { useApp } from '../../app/AppContext';
+import { BackupSection } from '../backup/BackupSection';
+import { PrivacySection } from '../privacy/PrivacySection';
 
-/** 设置区域（functional-spec WF5）：语言、外观、持久存储状态（FR18.1，只显示，不承诺）。 */
+/**
+ * 设置区域（functional-spec WF5）：语言、外观、安全余量、证件提醒、备份和恢复、
+ * 隐私和本地数据（持久存储状态在这一节，FR18.1，只显示，不承诺）。
+ */
 const THEME_LABELS: Record<Theme, 'themeSystem' | 'themeLight' | 'themeDark'> = {
   system: 'themeSystem',
   light: 'themeLight',
   dark: 'themeDark',
-};
-
-const PERSISTENCE_LABELS: Record<
-  PersistenceStatus,
-  'persistenceGranted' | 'persistenceDenied' | 'persistenceUnsupported'
-> = {
-  granted: 'persistenceGranted',
-  denied: 'persistenceDenied',
-  unsupported: 'persistenceUnsupported',
 };
 
 function ChoiceGroup<T extends string>({
@@ -156,17 +151,8 @@ function DocumentReminderRange({
 
 export function SettingsPage() {
   const { t } = useTranslation();
-  const { settings, updateSettings, storageManager } = useApp();
-  const [persistence, setPersistence] = React.useState<PersistenceStatus | null>(null);
+  const { settings, updateSettings } = useApp();
   const [failed, setFailed] = React.useState(false);
-
-  React.useEffect(() => {
-    let active = true;
-    getPersistenceStatus(storageManager).then((status) => active && setPersistence(status));
-    return () => {
-      active = false;
-    };
-  }, [storageManager]);
 
   async function update(patch: Partial<LocalSettingsInput>) {
     setFailed(false);
@@ -206,14 +192,8 @@ export function SettingsPage() {
         selected={settings.documentReminderDays ?? DEFAULT_REMINDER_DAYS}
         onSelect={(documentReminderDays) => update({ documentReminderDays })}
       />
-      <section className="grid gap-2" aria-labelledby="settings-storage-title">
-        <h2 id="settings-storage-title" className="text-lg font-semibold">
-          {t('settings.storage')}
-        </h2>
-        <p data-testid="settings-persistence-status">
-          {persistence ? t(`settings.${PERSISTENCE_LABELS[persistence]}`) : t('app.loading')}
-        </p>
-      </section>
+      <BackupSection />
+      <PrivacySection />
     </div>
   );
 }

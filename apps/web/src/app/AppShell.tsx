@@ -22,10 +22,8 @@ const PersonFormPage = React.lazy(() =>
 const TripsPage = React.lazy(() =>
   import('../features/trips/TripsPage').then((module) => ({ default: module.TripsPage })),
 );
-const ReportsPlaceholder = React.lazy(() =>
-  import('../features/reports/ReportsPlaceholder').then((module) => ({
-    default: module.ReportsPlaceholder,
-  })),
+const ReportsPage = React.lazy(() =>
+  import('../features/reports/ReportsPage').then((module) => ({ default: module.ReportsPage })),
 );
 const SettingsPage = React.lazy(() =>
   import('../features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })),
@@ -123,7 +121,7 @@ export function AppShell() {
               <Route path="/family/new" element={<PersonFormPage />} />
               <Route path="/family/:personId" element={<PersonFormPage />} />
               <Route path="/trips" element={<TripsPage />} />
-              <Route path="/reports" element={<ReportsPlaceholder />} />
+              <Route path="/reports" element={<ReportsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

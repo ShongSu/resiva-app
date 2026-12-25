@@ -15,6 +15,7 @@ import {
   type ValidatedImportGroup,
 } from '../contracts';
 import { type TripCandidate, type TripDates } from '../engine/overlap';
+import { unguardCell } from './csvWriter';
 import {
   buildOverlapIndex,
   findOverlapInIndex,
@@ -135,11 +136,6 @@ function existingRef(trip: TripDates): ImportConflictRef {
   };
 }
 
-/** 去掉备注开头导出时为防公式加的一个单引号。 */
-function stripLeadingQuote(value: string): string {
-  return value.charAt(0) === "'" ? value.slice(1) : value;
-}
-
 function mergeKey(candidate: Candidate): string {
   return JSON.stringify([
     candidate.departureDate,
@@ -189,7 +185,9 @@ export function createImportValidator(context: ImportContext): ImportValidator {
 
     for (const column of row.tooLong) push(column, 'TOO_LONG');
 
-    const person = cells.person.trim();
+    // person、purpose、notes：先 trim，再去掉导出时加的防公式单引号（与 csvWriter 对称）；
+    // 字段长度在去掉前缀之后检查（tripCommonIssues）。
+    const person = unguardCell(cells.person.trim());
     let profile: ImportPerson | null = null;
     if (person === '') {
       push('person', 'REQUIRED');
@@ -235,8 +233,8 @@ export function createImportValidator(context: ImportContext): ImportValidator {
       destinationsText === ''
         ? []
         : destinationsText.split(';').map((code) => code.trim().toUpperCase());
-    const purpose = cells.purpose.trim();
-    const notes = stripLeadingQuote(cells.notes).trim();
+    const purpose = unguardCell(cells.purpose.trim());
+    const notes = unguardCell(cells.notes.trim());
     for (const issue of tripCommonIssues({ purpose, destinations, notes }, [])) {
       const key = issue.path[0];
       if (key === 'purpose' || key === 'destinations' || key === 'notes') {

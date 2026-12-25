@@ -3,7 +3,7 @@ import type { Dexie, Transaction } from 'dexie';
 /**
  * 数据格式升级框架（契约 C7、performance-design 6）。
  * Dexie 版本号即数据格式版本；Household 和 LocalSettings 的 schemaVersion 写入时与它一致。
- * U1 只有版本 1；U2 加版本 2；U5 加版本 3。以后的单元每加一个版本，就在 MIGRATIONS 中加一项，
+ * U1 只有版本 1；U2 加版本 2；U5 加版本 3；U6 加版本 4。以后的单元每加一个版本，就在 MIGRATIONS 中加一项，
  * 并为 upgrade 写测试。Dexie 把所有升级放在同一个 versionchange 事务里，
  * 任何一步抛错，整个升级回滚，原有数据不变。
  */
@@ -62,7 +62,25 @@ export const MIGRATION_V3: Migration = {
   },
 };
 
-export const MIGRATIONS: ReadonlyArray<Migration> = [MIGRATION_V2, MIGRATION_V3];
+/**
+ * 版本 4（U6）：新建恢复点的两张表。`restorePoints` 只放元数据（列表只读它），
+ * `restorePointData` 放原样的行（只在恢复或下载时读一条）。
+ * upgrade 只把 households 和 settings 记录的 schemaVersion 改为 4，不动其他数据。
+ * 本地共 15 张表：13 张数据表加这两张；恢复点不进备份文件。
+ */
+export const MIGRATION_V4: Migration = {
+  version: 4,
+  stores: {
+    restorePoints: 'id, createdAt',
+    restorePointData: 'id',
+  },
+  async upgrade(transaction) {
+    await transaction.table('households').toCollection().modify({ schemaVersion: 4 });
+    await transaction.table('settings').toCollection().modify({ schemaVersion: 4 });
+  },
+};
+
+export const MIGRATIONS: ReadonlyArray<Migration> = [MIGRATION_V2, MIGRATION_V3, MIGRATION_V4];
 
 export function latestSchemaVersion(migrations: ReadonlyArray<Migration> = MIGRATIONS): number {
   return migrations.reduce((latest, migration) => Math.max(latest, migration.version), 1);

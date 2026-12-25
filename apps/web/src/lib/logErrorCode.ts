@@ -12,7 +12,12 @@ export type ErrorCode =
   | 'CHUNK_LOAD_FAILED'
   | 'IMPORT_READ_FAILED'
   | 'IMPORT_FAILED'
-  | 'CALENDAR_FAILED';
+  | 'CALENDAR_FAILED'
+  | 'BACKUP_EXPORT_FAILED'
+  | 'RESTORE_FAILED'
+  | 'RESET_FAILED'
+  | 'CSV_EXPORT_FAILED'
+  | 'REPORT_FAILED';
 
 export function logErrorCode(code: ErrorCode): void {
   console.error(`RESIVA_ERROR ${code}`);

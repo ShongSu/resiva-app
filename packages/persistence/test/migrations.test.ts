@@ -1,5 +1,15 @@
+import { BACKUP_TABLE_NAMES } from '@resiva/domain';
+import { buildBackupFamily } from '@resiva/test-fixtures';
 import { describe, expect, it, vi } from 'vitest';
-import { MIGRATION_V2, ResivaDb, openDatabase } from '../src';
+import {
+  MIGRATION_V2,
+  MIGRATION_V3,
+  MIGRATION_V4,
+  MIGRATIONS,
+  ResivaDb,
+  SCHEMA_VERSION,
+  openDatabase,
+} from '../src';
 import { FIXED_NOW } from './helpers';
 
 const PERSON_ID = '00000000-0000-4000-8000-000000000001';
@@ -161,3 +171,155 @@ describe('数据格式升级：版本 1 到版本 2（T22）', () => {
     v2.close();
   });
 });
+
+// ── 版本 4（U6） ─────────────────────────────────────────────────────────────
+
+const V3_MIGRATIONS = [MIGRATION_V2, MIGRATION_V3];
+
+/** 版本 3 的数据库表，行带 schemaVersion 3（家庭夹具的 13 张表）。 */
+async function seedVersion3(name: string): Promise<void> {
+  const v3 = await openDatabase({ name, migrations: V3_MIGRATIONS, now: FIXED_NOW });
+  const tables = buildBackupFamily().tables;
+  await v3.households.clear();
+  for (const table of BACKUP_TABLE_NAMES) {
+    const rows = tables[table].map((row) =>
+      table === 'households' || table === 'settings' ? { ...row, schemaVersion: 3 } : row,
+    );
+    await v3.table(table).bulkPut(rows as unknown[]);
+  }
+  v3.close();
+}
+
+async function readThirteen(db: ResivaDb): Promise<Record<string, unknown[]>> {
+  const out: Record<string, unknown[]> = {};
+  for (const table of BACKUP_TABLE_NAMES) out[table] = await db.table(table).toArray();
+  return out;
+}
+
+describe('数据格式升级：版本 3 到版本 4（U6）', () => {
+  it('当前版本是 4，MIGRATIONS 以 MIGRATION_V4 结尾', () => {
+    expect(SCHEMA_VERSION).toBe(4);
+    expect(MIGRATIONS.map((migration) => migration.version)).toEqual([2, 3, 4]);
+    expect(MIGRATIONS[2]).toBe(MIGRATION_V4);
+  });
+
+  it('升级后除 schemaVersion 外逐项相等，共 15 张表，两张恢复点表为空', async () => {
+    const name = newName();
+    await seedVersion3(name);
+    const expected = buildBackupFamily().tables;
+
+    const v4 = await openDatabase({ name, now: FIXED_NOW });
+    expect(v4.verno).toBe(4);
+    expect(v4.tables).toHaveLength(15);
+    expect(v4.tables.map((table) => table.name)).toEqual(
+      expect.arrayContaining(['restorePoints', 'restorePointData']),
+    );
+    const after = await readThirteen(v4);
+    for (const table of BACKUP_TABLE_NAMES) {
+      expect(after[table], table).toEqual(expected[table]);
+    }
+    // 家庭夹具里 households 和 settings 的版本本来就是 4，上面已经证明它们被改回了 4。
+    expect((await v4.households.toArray())[0]?.schemaVersion).toBe(4);
+    expect((await v4.settings.get('local'))?.schemaVersion).toBe(4);
+    expect(await v4.restorePoints.count()).toBe(0);
+    expect(await v4.restorePointData.count()).toBe(0);
+    // 新表的索引：按 createdAt 排序可用。
+    expect(await v4.restorePoints.orderBy('createdAt').toArray()).toEqual([]);
+    v4.close();
+  });
+
+  it('升级后再次打开不再改动数据，也不重复建立 Household', async () => {
+    const name = newName();
+    await seedVersion3(name);
+    (await openDatabase({ name, now: FIXED_NOW })).close();
+    const again = await openDatabase({ name, now: FIXED_NOW });
+    expect(await again.households.count()).toBe(1);
+    expect(await again.people.count()).toBe(3);
+    again.close();
+  });
+
+  it('upgrade 抛错：整个升级回滚，用版本 3 的定义仍能原样打开', async () => {
+    const name = newName();
+    await seedVersion3(name);
+    const before = await (async () => {
+      const db = await openDatabase({ name, migrations: V3_MIGRATIONS, now: FIXED_NOW });
+      const rows = await readThirteen(db);
+      db.close();
+      return rows;
+    })();
+
+    const failing = {
+      ...MIGRATION_V4,
+      async upgrade(transaction: Parameters<NonNullable<typeof MIGRATION_V4.upgrade>>[0]) {
+        // 先做真实的改动，再抛错：回滚要把这一步也撤销。
+        await transaction.table('households').toCollection().modify({ schemaVersion: 4 });
+        throw new Error('INJECTED_UPGRADE_FAILURE');
+      },
+    };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await expect(
+      openDatabase({ name, migrations: [MIGRATION_V2, MIGRATION_V3, failing], now: FIXED_NOW }),
+    ).rejects.toMatchObject({ name: 'StorageFailure' });
+    warn.mockRestore();
+
+    const reopened = await openDatabase({ name, migrations: V3_MIGRATIONS, now: FIXED_NOW });
+    expect(reopened.verno).toBe(3);
+    expect(reopened.tables.map((table) => table.name)).not.toContain('restorePoints');
+    expect(await readThirteen(reopened)).toEqual(before);
+    expect((await reopened.households.toArray())[0]?.schemaVersion).toBe(3);
+    reopened.close();
+
+    // 之后用正确的升级仍能升到 4。
+    const upgraded = await openDatabase({ name, now: FIXED_NOW });
+    expect(upgraded.verno).toBe(4);
+    expect((await upgraded.households.toArray())[0]?.schemaVersion).toBe(4);
+    upgraded.close();
+  });
+
+  /**
+   * 回滚实测（代码生成计划 Step 8，不进入发布代码）：数据库已升级到版本 4、写入了一个恢复点之后，
+   * 用只声明到版本 3 的表定义（旧代码）再打开同一个数据库。
+   * 实测（Dexie 4.4.7 + fake-indexeddb）：能打开，连接的版本号显示为 3；旧表定义下的 13 张表照常读写；
+   * `restorePoints`、`restorePointData` 两个对象仓库仍留在数据库里（没有被删除，数据完好），
+   * 只是版本 3 的表定义不认识它们；再用版本 4 的代码打开，恢复点完好。
+   * 这只是 fake-indexeddb 上的行为；真实浏览器的 IndexedDB 另由发布前人工核对。
+   */
+  it('回滚实测：用版本 3 的定义打开已升级到 4 的库', async () => {
+    const name = newName();
+    await seedVersion3(name);
+    const v4 = await openDatabase({ name, now: FIXED_NOW });
+    const id = '00000000-0000-4000-8000-0000000fb001';
+    await v4.restorePoints.add({
+      id,
+      createdAt: '2026-06-01T00:00:00.000Z',
+      reason: 'before-restore',
+      counts: { people: 3, trips: 4, plannedTrips: 2 },
+      schemaVersion: 4,
+    });
+    await v4.restorePointData.add({ id, tables: (await readThirteen(v4)) as never });
+    v4.close();
+
+    const old = await openDatabase({ name, migrations: V3_MIGRATIONS, now: FIXED_NOW });
+    expect(old.isOpen()).toBe(true);
+    expect(old.verno).toBe(3);
+    expect(old.tables.map((table) => table.name)).not.toContain('restorePoints');
+    expect(await old.people.count()).toBe(3);
+    expect(await old.trips.count()).toBe(4);
+    expect(await old.plannedTrips.count()).toBe(2);
+    expect([...old.backendDB().objectStoreNames]).toEqual(
+      expect.arrayContaining(['restorePoints', 'restorePointData']),
+    );
+    // 旧定义下写入也能成功。
+    await old.people.update(BACKUP_FAMILY_PERSON_ID, { nickname: 'Test Mom (old code)' });
+    old.close();
+
+    const again = await openDatabase({ name, now: FIXED_NOW });
+    expect(again.verno).toBe(4);
+    expect(await again.restorePoints.count()).toBe(1);
+    expect(await again.restorePointData.count()).toBe(1);
+    expect((await again.people.get(BACKUP_FAMILY_PERSON_ID))?.nickname).toBe('Test Mom (old code)');
+    again.close();
+  });
+});
+
+const BACKUP_FAMILY_PERSON_ID = buildBackupFamily().tables.people[0]!.id;

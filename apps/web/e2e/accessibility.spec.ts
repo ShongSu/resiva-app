@@ -39,7 +39,7 @@ test.describe('accessibility', () => {
     await expectNoSeriousA11yIssues(page, 'trips with one trip');
 
     await openSection(page, 'reports');
-    await expect(page.getByTestId('reports-placeholder')).toBeVisible();
+    await expect(page.getByTestId('reports-page')).toBeVisible();
     await expectNoSeriousA11yIssues(page, 'reports');
 
     await openSection(page, 'settings');
