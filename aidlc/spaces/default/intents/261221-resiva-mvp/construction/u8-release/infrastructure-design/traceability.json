@@ -1,0 +1,31 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u8-release",
+  "upstream_ids": ["NFR1.9", "NFR2.23", "NFR2.24", "NFR2.25", "NFR3.11", "NFR12.10", "NFR13.8", "NFR13.9", "NFR4.8", "NFR5.8", "NFR6.33", "NFR6.34", "NFR8.22", "NFR9.7", "NFR9.8", "NFR10.9", "NFR11.10", "NFR14.8", "NFR6.28", "NFR6.29", "NFR6.18", "NFR6.19", "NFR6.20", "NFR6.13"],
+  "coverage": [
+    { "id": "NFR1.9", "status": "OK", "target": "cicd-pipeline 第 1 节第 3 步：lint 的 target=_blank 限制；infrastructure-specification 第 1 节：运行时无网络请求" },
+    { "id": "NFR2.23", "status": "OK", "target": "cicd-pipeline 第 1 节第 10 步：check:dist 的源码映射和测试数据检查；第 2 节：scan-repo.mjs" },
+    { "id": "NFR2.24", "status": "OK", "target": "cicd-pipeline 第 1 节第 6、7 步：audit:check 和新的 licenses:check" },
+    { "id": "NFR2.25", "status": "OK", "target": "infrastructure-specification 第 2 节：托管服务要求；cicd-pipeline 第 3 节第 8 步：hosting-checklist.md" },
+    { "id": "NFR3.11", "status": "N/A", "target": "只是界面文案，不需要基础设施；由第 1 节第 5 步的组件测试覆盖" },
+    { "id": "NFR12.10", "status": "OK", "target": "cicd-pipeline 第 1 节第 5 步：release-docs.test.ts；第 5 节：密钥和账号写法；monitoring-design 第 4 节" },
+    { "id": "NFR13.8", "status": "OK", "target": "cicd-pipeline 第 1 节第 5 步：wording-release.test.ts；infrastructure-specification 第 3 节：i18n 文件的改动范围" },
+    { "id": "NFR13.9", "status": "OK", "target": "cicd-pipeline 第 3 节第 5 步和第 4 节：规则核实流程；monitoring-design 第 1 节：rules-verification.test.ts" },
+    { "id": "NFR4.8", "status": "OK", "target": "cicd-pipeline 第 1 节第 11 步：release-a11y.spec.ts；第 3 节第 4 步：人工走查" },
+    { "id": "NFR5.8", "status": "OK", "target": "cicd-pipeline 第 1 节第 11 步：360 px 遍历" },
+    { "id": "NFR6.33", "status": "OK", "target": "cicd-pipeline 第 2 节：npm run perf；monitoring-design 第 1 至 3 节" },
+    { "id": "NFR6.34", "status": "OK", "target": "cicd-pipeline 第 1 节第 9、10 步：build.manifest 和 check:dist 的 gzip 预算；monitoring-design 第 1 节" },
+    { "id": "NFR8.22", "status": "OK", "target": "cicd-pipeline 第 2 节：npm run rollback-check；infrastructure-specification 第 4 节：.tmp/rollback/" },
+    { "id": "NFR9.7", "status": "OK", "target": "cicd-pipeline 第 1 节：cross-browser.yml 每周运行；第 3 节第 4 步：兼容走查" },
+    { "id": "NFR9.8", "status": "OK", "target": "cicd-pipeline 第 1 节第 9、10 步：PNG 图标和 check:dist 的图标检查" },
+    { "id": "NFR10.9", "status": "OK", "target": "cicd-pipeline 第 2 节：compare-builds.mjs；infrastructure-specification 第 4 节：.tmp/build-a、.tmp/build-b" },
+    { "id": "NFR11.10", "status": "OK", "target": "cicd-pipeline 第 1 节第 5 步：i18nCompleteness.test.tsx" },
+    { "id": "NFR14.8", "status": "OK", "target": "cicd-pipeline 第 1 节第 5、11 步：覆盖率阈值和 install-offline.spec.ts" },
+    { "id": "NFR6.28", "status": "OK", "target": "cicd-pipeline 第 2 节：npm run perf 通过恢复流程导入夹具，同时测量恢复预览" },
+    { "id": "NFR6.29", "status": "OK", "target": "cicd-pipeline 第 2 节：npm run perf 测量恢复写入事务" },
+    { "id": "NFR6.18", "status": "OK", "target": "cicd-pipeline 第 2 节：npm run perf，主线程退回路径判定；monitoring-design 第 1 节：规划路径标记" },
+    { "id": "NFR6.19", "status": "OK", "target": "cicd-pipeline 第 2 节：npm run perf，主线程退回路径判定" },
+    { "id": "NFR6.20", "status": "OK", "target": "monitoring-design 第 1 节：longtask 观察，阈值 50 ms" },
+    { "id": "NFR6.13", "status": "OK", "target": "monitoring-design 第 2 节：性能未达标的处理；出行页基准 1,500 条参与记录" }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u8-release",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12", "NFR13", "NFR14"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.9" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.23, NFR2.24, NFR2.25" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.11" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.8" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.8" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.33, NFR6.34" },
+    { "id": "NFR7", "status": "OK", "target": "NFR6.33：第 1 节的家庭基准实测（U1 NFR7.1）和 NFR6.13 的分页决定" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.22" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.7, NFR9.8" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.9" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.10" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.10" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.8, NFR13.9" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.8" }
+  ]
+}

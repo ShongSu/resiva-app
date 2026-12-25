@@ -1,0 +1,29 @@
+{
+  "stage": "nfr-design",
+  "unit": "u8-release",
+  "upstream_ids": [
+    "NFR2.7", "NFR1.9", "NFR13.8", "NFR13.9", "NFR2.23", "NFR2.24", "NFR2.25", "NFR12.10", "NFR3.11",
+    "NFR4.8", "NFR5.8", "NFR6.33", "NFR6.34", "NFR8.22", "NFR9.7", "NFR9.8", "NFR10.9", "NFR11.10", "NFR14.8"
+  ],
+  "coverage": [
+    { "id": "NFR2.7", "status": "OK", "target": "security-design 第 6 节：托管清单的 HTTPS 和跳转检查（由 NFR2.25 落实）" },
+    { "id": "NFR1.9", "status": "OK", "target": "security-design 第 1 节：复用 isOfficialUrl 和 OfficialLink、ESLint 限制、请求记录测试" },
+    { "id": "NFR13.8", "status": "OK", "target": "security-design 第 2 节：common.disclaimer、notGuaranteed 改写、wording-release.test.ts 的白名单和词表" },
+    { "id": "NFR13.9", "status": "OK", "target": "security-design 第 3 节：规则状态表和 rules-verification.test.ts" },
+    { "id": "NFR2.23", "status": "OK", "target": "security-design 第 4 节：check:dist 的源码映射和测试数据检查、scan-repo.mjs" },
+    { "id": "NFR2.24", "status": "OK", "target": "security-design 第 5 节：scripts/licenses.mjs 和 spdx.mjs 的判定、CI 步骤" },
+    { "id": "NFR2.25", "status": "OK", "target": "security-design 第 6 节：hosting-checklist.md 的响应头和风险说明" },
+    { "id": "NFR12.10", "status": "OK", "target": "security-design 第 8 节：sensitivePatterns.mjs 和 release-docs.test.ts" },
+    { "id": "NFR3.11", "status": "OK", "target": "security-design 第 7 节：关于一节的隐私声明三句" },
+    { "id": "NFR4.8", "status": "OK", "target": "security-design 第 15 节：release-a11y.spec.ts；第 9 节：accessibility-walkthrough.md" },
+    { "id": "NFR5.8", "status": "OK", "target": "security-design 第 15 节：360 px 遍历全部路由和 U2 触摸目标补测" },
+    { "id": "NFR6.33", "status": "OK", "target": "security-design 第 10 节：apps/web/perf/、主线程退回路径判定、performance.md" },
+    { "id": "NFR6.34", "status": "OK", "target": "security-design 第 11 节：Vite manifest 加 check:dist 的 gzip 预算" },
+    { "id": "NFR8.22", "status": "OK", "target": "security-design 第 13 节：rollback.spec.ts、持久化上下文、屏蔽 Service Worker、createObjectStore 注入失败" },
+    { "id": "NFR9.7", "status": "OK", "target": "security-design 第 9 节：compatibility-walkthrough.md 和发布说明的平台限制表" },
+    { "id": "NFR9.8", "status": "OK", "target": "security-design 第 12 节：PNG 图标、apple-touch-icon、check:dist 的图标检查" },
+    { "id": "NFR10.9", "status": "OK", "target": "security-design 第 14 节：scripts/compare-builds.mjs 和 build.md" },
+    { "id": "NFR11.10", "status": "OK", "target": "security-design 第 2 节第 5 步：i18nCompleteness.test.tsx" },
+    { "id": "NFR14.8", "status": "OK", "target": "security-design 第 15 节：install-offline.spec.ts 和覆盖率阈值" }
+  ]
+}
