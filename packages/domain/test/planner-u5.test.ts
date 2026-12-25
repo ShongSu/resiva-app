@@ -431,7 +431,8 @@ describe('fast path vs the slow reference (full rule functions)', () => {
     expect(compared).toBeGreaterThan(400);
     // 随机数据要覆盖多种状态，否则对照没有意义。
     expect(seenStatuses.size).toBeGreaterThanOrEqual(8);
-  });
+    // 覆盖率插桩下本机约 2.2 秒，CI 的机器更慢，默认 5 秒会超时；与 U6 的规模测试一样单独放宽。
+  }, 30_000);
 });
 
 describe('searches vs a day-by-day reference', () => {
