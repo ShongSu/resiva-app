@@ -10,6 +10,8 @@ import {
   type IsoDate,
 } from '@resiva/domain';
 import { formatWeekdayNames } from '@resiva/i18n';
+import { PerfMark } from '../../lib/PerfMark';
+import { PERF_MARKS } from '../../lib/perfMarks';
 import { useLanguage } from '../../lib/useLanguage';
 import { buildWeeks, weekdayOf, WEEKDAY_KEYS, type MonthRef } from './calendarHelpers';
 import { DayCell } from './DayCell';
@@ -106,6 +108,7 @@ export function MonthGrid({
 
   return (
     <div ref={gridRef} className="overflow-x-auto" data-testid="calendar-grid-scroll">
+      <PerfMark name={PERF_MARKS.calendarGridUpdated} version={days} />
       <table
         className="w-full min-w-[19.25rem] table-fixed border-separate border-spacing-0.5"
         aria-describedby={hintId}

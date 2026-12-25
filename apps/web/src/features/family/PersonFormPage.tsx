@@ -2,6 +2,8 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'react-router';
 import type { Id } from '@resiva/domain';
+import { PerfMark } from '../../lib/PerfMark';
+import { PERF_MARKS } from '../../lib/perfMarks';
 import { CoverageSection } from './CoverageSection';
 import { DocumentsSection } from './DocumentsSection';
 import { ManageSection } from './ManageSection';
@@ -60,6 +62,7 @@ function PersonDetail({ personId }: { personId: Id }) {
   }
   return (
     <div className="grid gap-4" data-testid="person-detail">
+      <PerfMark name={PERF_MARKS.personDetailReady} />
       <h1 className="text-2xl font-bold">{snapshot.profile.nickname}</h1>
       <Section id="profile">
         <ProfileSection profile={snapshot.profile} />

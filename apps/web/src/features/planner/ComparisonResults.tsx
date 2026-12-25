@@ -17,6 +17,8 @@ import {
 import { formatDays } from '@resiva/i18n';
 import { Button } from '@resiva/ui';
 import { useApp } from '../../app/AppContext';
+import { PerfMark } from '../../lib/PerfMark';
+import { PERF_MARKS } from '../../lib/perfMarks';
 import { useDisplayDate, useLanguage } from '../../lib/useLanguage';
 import { MissingInfoList } from '../overview/MissingInfoList';
 import { STATE_ICONS, STATE_TONES } from '../overview/RuleResultCard';
@@ -426,6 +428,7 @@ export function PersonComparison({
       </h3>
       {result ? (
         <>
+          <PerfMark name={PERF_MARKS.compareFirstPerson} />
           <ComparisonTable name={name} cells={result.comparison.cells} context={context} />
           <MilestoneRows result={result} firstDate={params.evaluationDates[0] as IsoDate} />
         </>

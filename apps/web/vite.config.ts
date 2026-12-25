@@ -1,9 +1,18 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { cspPlugin } from './csp-plugin.ts';
 
+// 应用版本取自根 package.json 的 version，构建时注入（US8.2）。
+const rootPackage = JSON.parse(
+  readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+) as { version: string };
+
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(rootPackage.version),
+  },
   plugins: [
     react(),
     VitePWA({
@@ -22,7 +31,14 @@ export default defineConfig({
         background_color: '#ffffff',
         icons: [
           { src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
-          { src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' },
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          {
+            src: '/icons/icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
         ],
       },
       workbox: {
@@ -40,6 +56,9 @@ export default defineConfig({
     // 保证最新两个大版本都在范围内。
     target: ['es2022', 'chrome111', 'edge111', 'firefox114', 'safari16.4'],
     assetsInlineLimit: 0,
+    // 不发布源码映射；构建清单供 check:dist 计算首屏体积（NFR9.8）。
+    sourcemap: false,
+    manifest: true,
   },
   // 规划 Worker 以模块格式打包，文件名带哈希并进入预缓存（infrastructure-specification）。
   worker: {

@@ -7,6 +7,8 @@ import type {
   ImportValidRow,
 } from '@resiva/domain';
 import { Button } from '@resiva/ui';
+import { PerfMark } from '../../lib/PerfMark';
+import { PERF_MARKS } from '../../lib/perfMarks';
 import { useDisplayDate } from '../../lib/useLanguage';
 
 /** 每块先显示的行数（performance-design 第 5 节）。 */
@@ -183,6 +185,7 @@ export function ImportPreview({
   const skipped = preview.totalRows - preview.validRowCount;
   return (
     <div className="grid gap-4" data-testid="import-preview">
+      <PerfMark name={PERF_MARKS.importPreviewReady} />
       <div aria-live="polite" className="grid gap-1" data-testid="import-status">
         <h3 className="font-semibold">{t('import.preview.title')}</h3>
         <p>{t('import.preview.totalRows', { count: preview.totalRows })}</p>

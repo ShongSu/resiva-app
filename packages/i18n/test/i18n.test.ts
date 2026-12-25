@@ -416,9 +416,11 @@ describe('i18n: U5 planner text', () => {
     expect(plannerKeys(enCA).length).toBeGreaterThan(80);
     expect(plannerKeys(zhHans).length).toBeGreaterThan(80);
     expect(zhHans.planner.notGuaranteed).toBe(
-      '这些结果只用于规划，不代表保证安全，也不是官方结论。',
+      '这些结果只用于规划，不能说明出行一定安全，也不是官方结论。',
     );
-    expect(enCA.planner.notGuaranteed).toContain('not a guarantee');
+    expect(enCA.planner.notGuaranteed).toBe(
+      'These results are for planning only. They do not mean a trip is safe, and they are not an official decision.',
+    );
     for (const language of ['en-CA', 'zh-Hans'] as const) {
       const instance = createI18n(language);
       for (const key of [
@@ -525,18 +527,16 @@ describe('i18n: U5 planner text', () => {
       expect(String(text), key).not.toMatch(/eligible|qualified|safe to travel|guaranteed/i);
     }
     expect(checked).toBeGreaterThan(80);
-    // 整个文件：中文没有"合格"；"保证安全""一定安全"和英文 guarantee 只在 planner.notGuaranteed 里。
+    // 整个文件：中文没有"合格"和"保证"，英文没有 guarantee；"一定安全"只在 planner.notGuaranteed 的否定句里。
     expect(JSON.stringify(zhHans)).not.toContain('合格');
+    expect([...zh.values()].join('\n')).not.toContain('保证');
+    expect([...en.values()].join('\n')).not.toMatch(/guarantee/i);
     for (const [key, text] of zh) {
       if (key === 'planner.notGuaranteed') continue;
-      expect(String(text), key).not.toMatch(/保证安全|一定安全/);
+      expect(String(text), key).not.toMatch(/一定安全/);
     }
-    for (const [key, text] of en) {
-      if (key === 'planner.notGuaranteed') continue;
-      expect(String(text), key).not.toMatch(/guarantee/i);
-    }
-    expect(String(zh.get('planner.notGuaranteed'))).toContain('保证安全');
-    expect(String(en.get('planner.notGuaranteed'))).toMatch(/guarantee/i);
+    expect(String(zh.get('planner.notGuaranteed'))).toContain('不能说明出行一定安全');
+    expect(String(en.get('planner.notGuaranteed'))).toContain('do not mean a trip is safe');
   });
 
   it('uses the same interpolation variables for every planner key in both languages', () => {

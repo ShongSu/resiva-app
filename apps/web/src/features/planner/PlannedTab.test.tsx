@@ -683,7 +683,7 @@ describe('planned tab: comparison', () => {
     const notice = screen.getByTestId('plan-assumptions');
     expect(notice).toHaveTextContent('Days after today that are not in a plan');
     expect(screen.getByTestId('plan-not-guaranteed')).toHaveTextContent(
-      'These results are for planning only. They are not a guarantee and not an official decision.',
+      'These results are for planning only. They do not mean a trip is safe, and they are not an official decision.',
     );
     const results = screen.getByTestId('plan-compare-results');
     expect(notice.compareDocumentPosition(results) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

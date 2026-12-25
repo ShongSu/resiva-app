@@ -250,7 +250,7 @@ function CalendarGrid(props: CalendarGridProps) {
             type="button"
             className={cn(
               'h-11 rounded-md text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-30',
-              iso === value && 'bg-primary text-primary-foreground hover:bg-primary/90',
+              iso === value && 'bg-primary text-primary-foreground hover:bg-primary/95',
             )}
             disabled={isDisabled(iso)}
             aria-label={iso}

@@ -10,6 +10,14 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  ENTRY_GZIP_LIMIT_BYTES,
+  checkManifestIcons,
+  entryJsGzipBytes,
+  findSourceMaps,
+  findTestData,
+} from './lib/distChecks.mjs';
+import { FIXTURE_SENTINELS } from './lib/fixtureSentinels.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DIST = join(ROOT, 'apps', 'web', 'dist');
@@ -30,7 +38,11 @@ const REQUIRED_DIRECTIVES = {
   'form-action': "'self'",
 };
 
-/** 按 POSIX 分隔符返回 dist 内的相对路径。 */
+/**
+ * 按 POSIX 分隔符返回 dist 内的相对路径。
+ * @param {string} directory
+ * @returns {string[]}
+ */
 function listFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
@@ -38,6 +50,11 @@ function listFiles(directory) {
   });
 }
 
+/**
+ * @param {string} path
+ * @param {string[]} problems
+ * @returns {string | null}
+ */
 function readText(path, problems) {
   if (!existsSync(path)) {
     problems.push(`missing file: ${relative(ROOT, path)}`);
@@ -46,6 +63,7 @@ function readText(path, problems) {
   return readFileSync(path, 'utf8');
 }
 
+/** @param {string} content */
 function parseCsp(content) {
   return Object.fromEntries(
     content
@@ -59,7 +77,10 @@ function parseCsp(content) {
   );
 }
 
-/** `<head>` 之后、跳过空白和注释的第一个标签。 */
+/**
+ * `<head>` 之后、跳过空白和注释的第一个标签。
+ * @param {string} html
+ */
 function firstHeadElement(html) {
   const head = /<head(\s[^>]*)?>/i.exec(html);
   if (!head) return null;
@@ -68,11 +89,16 @@ function firstHeadElement(html) {
   return tag ? { name: tag[1].toLowerCase(), attributes: tag[2] } : null;
 }
 
+/**
+ * @param {string} attributes
+ * @param {string} name
+ */
 function attribute(attributes, name) {
   const match = new RegExp(`${name}\\s*=\\s*"([^"]*)"`, 'i').exec(attributes);
   return match ? match[1] : null;
 }
 
+/** @param {string[]} problems */
 function checkIndexHtml(problems) {
   const html = readText(join(DIST, 'index.html'), problems);
   if (html === null) return;
@@ -103,11 +129,15 @@ function checkIndexHtml(problems) {
   }
 }
 
+/** @param {string} url */
 function isCrossOrigin(url) {
   return /^[a-z][a-z\d+.-]*:/i.test(url) || url.startsWith('//');
 }
 
-/** 从 sw.js 中读出 precacheAndRoute 的清单。 */
+/**
+ * 从 sw.js 中读出 precacheAndRoute 的清单。
+ * @param {string[]} problems
+ */
 function readPrecacheManifest(problems) {
   const sw = readText(join(DIST, 'sw.js'), problems);
   if (sw === null) return null;
@@ -121,6 +151,7 @@ function readPrecacheManifest(problems) {
   return entries.map((entry) => ({ url: entry[1], revision: entry[2] }));
 }
 
+/** @param {string} file */
 function shouldBePrecached(file) {
   const name = file.split('/').pop() ?? file;
   const extension = name.split('.').pop() ?? '';
@@ -129,9 +160,11 @@ function shouldBePrecached(file) {
   );
 }
 
+/** @param {string[]} problems */
 function checkPrecache(problems) {
   const manifest = readPrecacheManifest(problems);
   if (manifest === null) return;
+  /** @type {Map<string, string>} */
   const revisions = new Map();
   for (const { url, revision } of manifest) {
     if (isCrossOrigin(url)) {
@@ -153,12 +186,14 @@ function checkPrecache(problems) {
     if (!revisions.has(file)) problems.push(`sw.js: ${file} is not in the precache manifest`);
   }
   checkPlannerWorker(revisions, problems);
-  return revisions.size;
+  return revisions;
 }
 
 /**
  * 规划 Worker（U5）：源文件存在时，构建出的带哈希的 Worker 文件（planner.worker 开头）
  * 必须存在，并且在预缓存清单里（离线也能对比）。跨源网址已在上面逐项检查。
+ * @param {Map<string, string>} revisions
+ * @param {string[]} problems
  */
 function checkPlannerWorker(revisions, problems) {
   const source = join(ROOT, 'apps', 'web', 'src', 'features', 'planner', 'planner.worker.ts');
@@ -175,7 +210,60 @@ function checkPlannerWorker(revisions, problems) {
   }
 }
 
+/** @param {string} file */
+const readDistBuffer = (file) => readFileSync(join(DIST, file));
+/** @param {string} file */
+const readDistText = (file) => readFileSync(join(DIST, file), 'utf8');
+
+/**
+ * U8：源码映射、测试数据、安装图标、首屏体积（NFR2.23、NFR6.34、NFR9.8）。
+ * @param {Map<string, string> | undefined} precached
+ * @param {string[]} problems
+ * @returns {{ total: number, files: Array<{ file: string, gzip: number, raw: number }> } | null}
+ */
+function checkReleaseArtifacts(precached, problems) {
+  const files = listFiles(DIST);
+  problems.push(...findSourceMaps(files, readDistText));
+  problems.push(...findTestData(files, readDistText, FIXTURE_SENTINELS));
+
+  const manifestPath = join(DIST, 'manifest.webmanifest');
+  const indexPath = join(DIST, 'index.html');
+  if (existsSync(manifestPath) && existsSync(indexPath)) {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    const apple = /<link\b[^>]*rel\s*=\s*"apple-touch-icon"[^>]*>/i.exec(
+      readFileSync(indexPath, 'utf8'),
+    );
+    const appleHref = apple ? attribute(apple[0], 'href') : null;
+    problems.push(
+      ...checkManifestIcons(
+        manifest,
+        files,
+        new Set(precached?.keys() ?? []),
+        readDistBuffer,
+        appleHref ?? undefined,
+      ),
+    );
+  }
+
+  const viteManifestPath = join(DIST, '.vite', 'manifest.json');
+  if (!existsSync(viteManifestPath)) {
+    problems.push('dist: .vite/manifest.json not found (build.manifest must be true)');
+    return null;
+  }
+  const entry = entryJsGzipBytes(
+    JSON.parse(readFileSync(viteManifestPath, 'utf8')),
+    readDistBuffer,
+  );
+  if (entry.total > ENTRY_GZIP_LIMIT_BYTES) {
+    problems.push(
+      `first-screen JS is ${entry.total} bytes gzip, over the ${ENTRY_GZIP_LIMIT_BYTES} byte limit`,
+    );
+  }
+  return entry;
+}
+
 function main() {
+  /** @type {string[]} */
   const problems = [];
   if (!existsSync(DIST)) {
     console.error('check:dist: apps/web/dist not found. Run `npm run build` first.');
@@ -183,13 +271,16 @@ function main() {
   }
   checkIndexHtml(problems);
   const precached = checkPrecache(problems);
+  const entry = checkReleaseArtifacts(precached, problems);
   if (problems.length > 0) {
     console.error(`check:dist failed (${problems.length} problem(s)):`);
     for (const problem of problems) console.error(`  - ${problem}`);
     process.exit(1);
   }
+  const raw = entry ? entry.files.reduce((sum, item) => sum + item.raw, 0) : 0;
   process.stdout.write(
-    `check:dist passed: CSP meta is the first <head> child; ${precached} files precached, none cross-origin.\n`,
+    `check:dist passed: CSP meta is the first <head> child; ${precached?.size ?? 0} files precached, none cross-origin; ` +
+      `first-screen JS ${entry?.total ?? 0} bytes gzip (${raw} bytes raw), limit ${ENTRY_GZIP_LIMIT_BYTES}.\n`,
   );
 }
 

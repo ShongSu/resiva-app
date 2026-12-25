@@ -1,10 +1,21 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
+
+// 与 apps/web/vite.config.ts 一致：应用版本取自根 package.json。
+const rootPackage = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+) as {
+  version: string;
+};
 
 // JSX 由 Vite 内置的 oxc 按 tsconfig 的 react-jsx 转换；测试不需要 React 插件的热更新功能。
 const reactJsx = { jsx: { runtime: 'automatic' as const } };
 
 // 根目录统一配置：按包分项目，覆盖率在全部包上合并计算（cicd-pipeline 2.1）。
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(rootPackage.version),
+  },
   test: {
     projects: [
       {
@@ -30,6 +41,16 @@ export default defineConfig({
           name: 'i18n',
           environment: 'node',
           include: ['packages/i18n/test/**/*.test.ts'],
+          setupFiles: ['packages/i18n/test/setup.ts'],
+        },
+      },
+      {
+        // U8：发布脚本的单元测试（Step 3）。
+        extends: true,
+        test: {
+          name: 'scripts',
+          environment: 'node',
+          include: ['scripts/test/**/*.test.ts'],
         },
       },
       {

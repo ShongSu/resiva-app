@@ -32,7 +32,9 @@ describe('OnboardingFlow', () => {
     expect(privacy).toHaveTextContent('No account is needed');
     expect(privacy).toHaveTextContent('may clear stored data');
     expect(privacy).toHaveTextContent('not encrypted');
-    expect(privacy).toHaveTextContent('not a government service');
+    expect(privacy).toHaveTextContent(
+      'Resiva is an independent planning tool. It is not a government service and does not give legal advice. Results are for reference only.',
+    );
     await user.click(screen.getByTestId('onboarding-privacy-back-button'));
     expect(screen.getByTestId('onboarding-language-step')).toBeInTheDocument();
   });

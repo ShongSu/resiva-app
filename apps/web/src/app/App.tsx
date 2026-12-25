@@ -10,7 +10,7 @@ import {
   type LocalSettingsInput,
   type PersonProfile,
 } from '@resiva/domain';
-import { createI18n } from '@resiva/i18n';
+import { createI18n, switchLanguage } from '@resiva/i18n';
 import type { StorageManagerLike, StorageServices } from '@resiva/persistence';
 import { logErrorCode } from '../lib/logErrorCode';
 import {
@@ -116,7 +116,7 @@ function ReadyApp({
           const people =
             kind === 'settings' ? null : await services.facts.listPeople({ includeArchived: true });
           if (!active) return;
-          if (i18n.language !== fresh.language) await i18n.changeLanguage(fresh.language);
+          if (i18n.language !== fresh.language) await switchLanguage(i18n, fresh.language);
           syncThemeFromSettings(fresh.theme);
           if (!active) return;
           setSettings(fresh);
@@ -152,7 +152,7 @@ function ReadyApp({
   const updateSettings = React.useCallback(
     async (patch: Partial<LocalSettingsInput>) => {
       // 语言和主题立即生效；IndexedDB 中的设置是唯一的权威值，同时改写 localStorage。
-      if (patch.language) await i18n.changeLanguage(patch.language);
+      if (patch.language) await switchLanguage(i18n, patch.language);
       if (patch.theme) {
         writeCachedTheme(patch.theme);
         applyTheme(patch.theme);
@@ -231,7 +231,7 @@ export function App({ openStorage, today = deviceLocalToday, storageManager }: A
           services.facts.listPeople({ includeArchived: true }),
         ]);
         if (!active) return;
-        await i18n.changeLanguage(settings.language);
+        await switchLanguage(i18n, settings.language);
         syncThemeFromSettings(settings.theme);
         setBoot({ phase: 'ready', services, settings, people });
       } catch (error) {

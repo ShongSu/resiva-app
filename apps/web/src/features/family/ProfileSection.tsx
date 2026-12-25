@@ -172,14 +172,19 @@ export function ProfileSection({ profile }: { profile: PersonProfile | null }) {
           </div>
         </>
       ) : (
-        <div className="flex items-start gap-3">
+        <div className="flex items-center gap-3">
           <Checkbox
             id="person-form-coverage"
             checked={coverage}
             data-testid="person-form-coverage-checkbox"
             onCheckedChange={(state) => setCoverage(state === true)}
           />
-          <Label htmlFor="person-form-coverage">{t('person.coverageFromStart')}</Label>
+          <Label
+            htmlFor="person-form-coverage"
+            className="flex min-h-11 flex-1 items-center leading-snug"
+          >
+            {t('person.coverageFromStart')}
+          </Label>
         </div>
       )}
       <div className="flex items-center gap-3">

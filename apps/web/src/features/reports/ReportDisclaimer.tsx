@@ -5,10 +5,24 @@ import { AlertCircle } from 'lucide-react';
  * 每页都要有的免责声明和"未完成"标记（AC6.2.2、AC6.3.1）。固定文案键 `reports.disclaimer`、
  * `reports.incomplete`。"未完成"用醒目边框、图标和文字，不只靠颜色。
  */
-export function ReportDisclaimer({ incomplete, testId }: { incomplete: boolean; testId: string }) {
+export function ReportDisclaimer({
+  incomplete,
+  testId,
+  withCommon = false,
+}: {
+  incomplete: boolean;
+  testId: string;
+  /** 打印每页的页眉页脚在 `reports.disclaimer` 前多一句 `common.disclaimer`（FR21.1）。 */
+  withCommon?: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <div className="grid min-w-0 gap-2 py-2" data-testid={testId}>
+      {withCommon ? (
+        <p className="break-words text-sm" data-testid={`${testId}-common`}>
+          {t('common.disclaimer')}
+        </p>
+      ) : null}
       <p className="break-words text-sm" data-testid={`${testId}-text`}>
         {t('reports.disclaimer')}
       </p>

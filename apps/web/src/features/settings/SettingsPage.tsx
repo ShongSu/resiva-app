@@ -1,11 +1,14 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { THEMES, type LocalSettingsInput, type Theme } from '@resiva/domain';
-import { resources, SUPPORTED_LANGUAGES } from '@resiva/i18n';
+import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES } from '@resiva/i18n';
 import { Button, Input, Label } from '@resiva/ui';
 import { useApp } from '../../app/AppContext';
 import { BackupSection } from '../backup/BackupSection';
 import { PrivacySection } from '../privacy/PrivacySection';
+import { AboutSection } from './about/AboutSection';
+import { InstallSection } from './InstallSection';
+import { RuleSourcesSection } from './RuleSourcesSection';
 
 /**
  * 设置区域（functional-spec WF5）：语言、外观、安全余量、证件提醒、备份和恢复、
@@ -172,7 +175,7 @@ export function SettingsPage() {
         legend={t('settings.language')}
         options={SUPPORTED_LANGUAGES}
         selected={settings.language}
-        label={(language) => resources[language].translation.app.languageName}
+        label={(language) => LANGUAGE_NAMES[language]}
         testId="settings-language"
         onSelect={(language) => update({ language })}
       />
@@ -194,6 +197,9 @@ export function SettingsPage() {
       />
       <BackupSection />
       <PrivacySection />
+      <RuleSourcesSection />
+      <InstallSection />
+      <AboutSection />
     </div>
   );
 }

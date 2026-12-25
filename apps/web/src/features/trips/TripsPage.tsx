@@ -7,9 +7,20 @@ import { cn } from '@resiva/ui';
 import { useCurrentPerson } from '../../app/AppContext';
 import { PersonSwitcher } from '../people/PersonSwitcher';
 import { ActualTripsTab } from './ActualTripsTab';
-import { PlannedTripsTab } from '../planner/PlannedTripsTab';
-import { CalendarTab } from '../calendar/CalendarTab';
 import { DEFAULT_TRIP_FILTERS, type TripFilterState } from './TripFilters';
+
+// 计划标签和日历标签按需加载，不进出行页的首个块（U8 Step 6，首屏体积）。
+const PlannedTripsTab = React.lazy(() =>
+  import('../planner/PlannedTripsTab').then((module) => ({ default: module.PlannedTripsTab })),
+);
+const CalendarTab = React.lazy(() =>
+  import('../calendar/CalendarTab').then((module) => ({ default: module.CalendarTab })),
+);
+
+function TabLoading() {
+  const { t } = useTranslation();
+  return <p role="status">{t('app.loading')}</p>;
+}
 
 type TripTab = 'actual' | 'planned' | 'calendar';
 
@@ -82,10 +93,10 @@ export function TripsPage() {
             onFiltersChange={(patch) => setFilters((current) => ({ ...current, ...patch }))}
             focusTripId={focusTripId}
           />
-        ) : tab === 'planned' ? (
-          <PlannedTripsTab />
         ) : (
-          <CalendarTab />
+          <React.Suspense fallback={<TabLoading />}>
+            {tab === 'planned' ? <PlannedTripsTab /> : <CalendarTab />}
+          </React.Suspense>
         )}
       </div>
     </div>

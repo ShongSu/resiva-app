@@ -23,6 +23,8 @@ import {
 import { formatDays } from '@resiva/i18n';
 import { Card, CardContent, Skeleton } from '@resiva/ui';
 import type { RuleEvaluationState } from '../../app/CalculationProvider';
+import { PerfMark } from '../../lib/PerfMark';
+import { PERF_MARKS } from '../../lib/perfMarks';
 import { useLanguage } from '../../lib/useLanguage';
 import { ExplanationPanel } from './ExplanationPanel';
 import { MissingInfoList } from './MissingInfoList';
@@ -141,6 +143,7 @@ export function RuleResultCard({
 
           {shown ? (
             <>
+              <PerfMark name={PERF_MARKS.overviewReady} />
               {showNumbers && shown.counts ? (
                 <div className="grid min-w-0 gap-1" data-testid="days-count">
                   <p className="break-words text-2xl font-bold">

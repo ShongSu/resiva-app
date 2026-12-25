@@ -1,3 +1,5 @@
+import { PerfMark } from '../../lib/PerfMark';
+import { PERF_MARKS } from '../../lib/perfMarks';
 import { companionsText, RowActions, type TripRowHandlers } from './TripRowParts';
 import { useTripLabels, type TripRow } from './tripRows';
 
@@ -20,6 +22,7 @@ export function TripTable({
   ] as const;
   return (
     <table className="w-full text-left" data-testid="trip-list">
+      <PerfMark name={PERF_MARKS.tripsListReady} />
       <caption className="sr-only">{t('trips.listCaption')}</caption>
       <thead>
         <tr className="border-b border-border">

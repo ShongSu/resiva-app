@@ -70,7 +70,8 @@
     "range": "{{from}} 至 {{to}}",
     "rangeUntilNow": "{{from}} 至今",
     "untilNow": "至今",
-    "optional": "选填"
+    "optional": "选填",
+    "disclaimer": "Resiva 是独立的规划工具，不是政府服务，也不提供法律意见；结果仅供参考。"
   },
   "onboarding": {
     "stepOf": "第 {{current}} 步，共 {{total}} 步",
@@ -82,8 +83,7 @@
       "onlyDevice": "数据只保存在本设备的浏览器里。",
       "noAccount": "不需要账号，也不会上传任何数据。",
       "mayClear": "浏览器可能会清除数据，请定期备份。",
-      "notEncrypted": "浏览器存储没有加密，建议开启设备锁屏。",
-      "disclaimer": "独立规划工具，不是政府服务，不提供法律意见。"
+      "notEncrypted": "浏览器存储没有加密，建议开启设备锁屏。"
     },
     "person": {
       "title": "添加第一位家庭成员",
@@ -809,7 +809,36 @@
       "180": "180 天内到期",
       "365": "365 天内到期"
     },
-    "saveFailed": "没有保存成功，设置没有改动。"
+    "saveFailed": "没有保存成功，设置没有改动。",
+    "ruleSources": {
+      "title": "规则来源",
+      "description": "结果所用的规则，以及每条规则的版本和最近一次对照来源核对的日期。",
+      "ruleName": "规则",
+      "version": "版本 {{version}}",
+      "reviewedOn": "核对日期 {{date}}",
+      "boundaryStatus": "边界规则",
+      "boundaryPending": "边界规则待核实",
+      "boundaryVerified": "边界规则已核实",
+      "officialSources": "官方来源",
+      "sourceReviewed": "核对日期 {{date}}"
+    },
+    "install": {
+      "title": "安装",
+      "description": "可以把 Resiva 添加到设备上，像应用一样打开。",
+      "button": "安装 Resiva",
+      "installed": "Resiva 已安装在这台设备上。",
+      "iosSafari": "在 iPhone 或 iPad 上，请用 Safari 打开本页，点按“分享”按钮，再选择“添加到主屏幕”。",
+      "firefoxDesktop": "电脑版 Firefox 不能安装网页应用。可以继续在浏览器里使用 Resiva，或换一个浏览器打开后安装。",
+      "otherBrowser": "请打开浏览器的菜单，找“安装应用”或“添加到主屏幕”。如果没有这一项，说明这个浏览器不能安装 Resiva。",
+      "worksWithoutInstall": "不安装也能正常使用。"
+    },
+    "about": {
+      "title": "关于",
+      "version": "版本 {{version}}",
+      "privacyBackup": "备份文件包含全部记录，请当作敏感文件保管。",
+      "licensesTitle": "开源许可",
+      "licensesDescription": "Resiva 使用了下面这些开源软件包。"
+    }
   },
   "planner": {
     "title": "计划出行",
@@ -891,7 +920,7 @@
     "assumptionOutside": "今天之后、不在计划里的日子，按在加拿大计算。",
     "assumptionRecords": "只使用已记录的出行和所选的计划。",
     "assumptionBoundary": "窗口起点等边界规则还没有对照官方来源核实，所以按保守的读法计算。",
-    "notGuaranteed": "这些结果只用于规划，不代表保证安全，也不是官方结论。",
+    "notGuaranteed": "这些结果只用于规划，不能说明出行一定安全，也不是官方结论。",
     "earliestTitle": "最早达标日期",
     "earliestFound": "{{rule}}：{{date}}",
     "earliestAlreadyMet": "{{rule}}：已达标",

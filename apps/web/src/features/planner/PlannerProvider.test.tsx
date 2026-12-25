@@ -260,6 +260,34 @@ describe('PlannerProvider main-thread fallback', () => {
     expect(make).toHaveBeenCalledTimes(1);
   });
 
+  it('marks the planner path as main when it falls back, and as worker otherwise', async () => {
+    const markSpy = vi.spyOn(performance, 'mark');
+    const paths = () =>
+      markSpy.mock.calls
+        .filter(([name]) => name === 'resiva:planner-path')
+        .map(([, options]) => (options as { detail?: string } | undefined)?.detail);
+    setup(planIds, ['2027-03-01'], () => {
+      throw new Error('no worker');
+    });
+    await waitFor(() => expect(status()).toBe('done'));
+    expect(paths()).toEqual(['main']);
+  });
+
+  it('marks the planner path as worker when a worker is created', async () => {
+    const markSpy = vi.spyOn(performance, 'mark');
+    const workers: FakeWorker[] = [];
+    setup(planIds, ['2027-03-01'], () => {
+      const worker = new FakeWorker();
+      workers.push(worker);
+      return worker;
+    });
+    await waitFor(() => expect(workers[0]?.requests).toHaveLength(1));
+    const details = markSpy.mock.calls
+      .filter(([name]) => name === 'resiva:planner-path')
+      .map(([, options]) => (options as { detail?: string } | undefined)?.detail);
+    expect(details).toEqual(['worker']);
+  });
+
   it('falls back and resends the request when the worker errors before its first message', async () => {
     const workers: FakeWorker[] = [];
     const make = vi.fn(() => {

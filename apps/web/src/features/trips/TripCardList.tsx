@@ -1,4 +1,6 @@
 import { Card } from '@resiva/ui';
+import { PerfMark } from '../../lib/PerfMark';
+import { PERF_MARKS } from '../../lib/perfMarks';
 import { companionsText, RowActions, type TripRowHandlers } from './TripRowParts';
 import { useTripLabels, type TripRow } from './tripRows';
 
@@ -12,6 +14,7 @@ export function TripCardList({
   const { t, personName, range, destinations } = labels;
   return (
     <ul className="grid gap-3" aria-label={t('trips.listCaption')} data-testid="trip-list">
+      <PerfMark name={PERF_MARKS.tripsListReady} />
       {rows.map((row) => {
         const { participation, item } = row;
         const names = destinations(item.trip);

@@ -1,30 +1,63 @@
 import i18next, { type i18n } from 'i18next';
 import enCA from './en-CA.json';
-import zhHans from './zh-Hans.json';
 
 /** 第一版支持的两种语言（FR19）。 */
 export const SUPPORTED_LANGUAGES = ['en-CA', 'zh-Hans'] as const;
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
-export const resources = {
-  'en-CA': { translation: enCA },
-  'zh-Hans': { translation: zhHans },
-} as const;
-
 export type TranslationResource = typeof enCA;
+
+/** 语言选择按钮上的名称：每种语言用自己的名字，不随界面语言变化，所以不需要加载词表。 */
+export const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
+  'en-CA': 'English',
+  'zh-Hans': '简体中文',
+};
+
+/**
+ * 已加载的词表。启动时只带英文（默认语言，也是回退语言）；
+ * 中文词表在第一次需要时才加载（U8 Step 6，首屏体积）。
+ */
+const bundles: Partial<Record<SupportedLanguage, TranslationResource>> = { 'en-CA': enCA };
+
+/** 加载一种语言的词表（只加载一次）。 */
+export async function loadLanguage(language: SupportedLanguage): Promise<void> {
+  if (bundles[language]) return;
+  const module = await import('./zh-Hans.json');
+  // 中文没有复数形式，词表里只有基础键，没有英文的 _one/_other 后缀键，所以类型要先经过 unknown。
+  bundles['zh-Hans'] = module.default as unknown as TranslationResource;
+}
+
+function loadedResources() {
+  return Object.fromEntries(
+    Object.entries(bundles).map(([language, translation]) => [language, { translation }]),
+  );
+}
 
 export function isSupportedLanguage(value: unknown): value is SupportedLanguage {
   return typeof value === 'string' && (SUPPORTED_LANGUAGES as readonly string[]).includes(value);
 }
 
 /**
+ * 切换界面语言：先加载词表，再切换。应用里所有切换语言的地方都走这里。
+ */
+export async function switchLanguage(instance: i18n, language: SupportedLanguage): Promise<void> {
+  await loadLanguage(language);
+  if (!instance.hasResourceBundle(language, 'translation')) {
+    instance.addResourceBundle(language, 'translation', bundles[language]);
+  }
+  await instance.changeLanguage(language);
+}
+
+/**
  * 建立一个已初始化的 i18next 实例（同步初始化）。插值转义开启（security-design 2）。
- * 每个应用实例或测试各用一个，互不影响。
+ * 每个应用实例或测试各用一个，互不影响。`language` 的词表必须已加载：英文总是已加载，
+ * 中文要先调用 `loadLanguage`（应用走 `switchLanguage`，测试在 setup 里预加载）。
  */
 export function createI18n(language: SupportedLanguage): i18n {
+  if (!bundles[language]) throw new Error(`LANGUAGE_NOT_LOADED: ${language}`);
   const instance = i18next.createInstance();
   void instance.init({
-    resources,
+    resources: loadedResources(),
     lng: language,
     fallbackLng: 'en-CA',
     supportedLngs: [...SUPPORTED_LANGUAGES],

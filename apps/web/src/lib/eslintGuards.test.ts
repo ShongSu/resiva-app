@@ -123,6 +123,30 @@ describe('ESLint self-checks for apps/web/src', () => {
   it('lets lib/today.ts read the clock', { timeout: SLOW }, async () => {
     expect(await lint('export const now = new Date();\n', 'apps/web/src/lib/today.ts')).toEqual([]);
   });
+
+  it('reports target="_blank" in an ordinary component', { timeout: SLOW }, async () => {
+    const messages = await lint(
+      'export const View = () => <a href="https://example.com" target="_blank">x</a>;\n',
+      FEATURE_FILE,
+    );
+    expect(messages.some((m) => m.ruleId === 'no-restricted-syntax')).toBe(true);
+    expect(messages.map((m) => m.message).join(' ')).toContain('OfficialLink');
+  });
+
+  it(
+    'lets OfficialLink.tsx use target="_blank" but keeps its other bans',
+    { timeout: SLOW },
+    async () => {
+      const path = 'apps/web/src/components/OfficialLink.tsx';
+      const allowed = await lint(
+        'export const View = () => <a href="https://example.com" target="_blank" rel="noopener noreferrer">x</a>;\n',
+        path,
+      );
+      expect(allowed).toEqual([]);
+      const clock = await lint('export const now = Date.now();\n', path);
+      expect(clock.map((m) => m.message).join(' ')).toContain('Date.now()');
+    },
+  );
 });
 
 describe('restricted engine names', () => {

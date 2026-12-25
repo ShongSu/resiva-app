@@ -5,6 +5,8 @@ import { countUnreadable, migrateTables } from '@resiva/persistence';
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Label } from '@resiva/ui';
 import { useApp } from '../../app/AppContext';
 import { logErrorCode } from '../../lib/logErrorCode';
+import { PerfMark } from '../../lib/PerfMark';
+import { PERF_MARKS } from '../../lib/perfMarks';
 import { useDisplayDate, useDisplayDateTime } from '../../lib/useLanguage';
 import { RestoreProblems } from './RestoreProblems';
 import { useCountsText } from './useCountsText';
@@ -351,6 +353,7 @@ export function RestoreDialog({
 
         {step === 'preview' ? (
           <div className="grid gap-3" data-testid="restore-preview">
+            <PerfMark name={PERF_MARKS.restorePreviewReady} />
             <h3 className="font-semibold">{t('backup.restore.previewTitle')}</h3>
             {checked !== null ? (
               <p data-testid="restore-backup-info">

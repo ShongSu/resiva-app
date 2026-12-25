@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { IsoDate, ReportFacts as ReportFactsData, ReportRuleResult } from '@resiva/domain';
+import { PerfMark } from '../../lib/PerfMark';
+import { PERF_MARKS } from '../../lib/perfMarks';
 import { useDisplayDate, useDisplayDateTime } from '../../lib/useLanguage';
 import { ReportDisclaimer } from './ReportDisclaimer';
 import { ReportFacts } from './ReportFacts';
@@ -28,18 +30,27 @@ export function ReportDocument({
 
   return (
     <article className="report-sheet min-w-0" data-testid="report-document">
+      <PerfMark name={PERF_MARKS.reportPreviewReady} />
       <table className="report-layout w-full border-collapse text-left" role="presentation">
         <thead>
           <tr>
             <td>
-              <ReportDisclaimer incomplete={incomplete} testId="report-disclaimer-page-head" />
+              <ReportDisclaimer
+                incomplete={incomplete}
+                testId="report-disclaimer-page-head"
+                withCommon
+              />
             </td>
           </tr>
         </thead>
         <tfoot>
           <tr>
             <td>
-              <ReportDisclaimer incomplete={incomplete} testId="report-disclaimer-page-foot" />
+              <ReportDisclaimer
+                incomplete={incomplete}
+                testId="report-disclaimer-page-foot"
+                withCommon
+              />
             </td>
           </tr>
         </tfoot>

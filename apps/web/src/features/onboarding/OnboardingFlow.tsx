@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ShieldCheck } from 'lucide-react';
 import { validateCreatePersonWithInitialFactsInput, type Id, type Language } from '@resiva/domain';
 import { requestPersistence } from '@resiva/persistence';
-import { resources, SUPPORTED_LANGUAGES } from '@resiva/i18n';
+import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES } from '@resiva/i18n';
 import { Button, Checkbox, Label } from '@resiva/ui';
 import { useApp } from '../../app/AppContext';
 import { fieldErrorsFrom, focusFirstError, type FieldErrors } from '../../lib/issues';
@@ -47,7 +47,7 @@ function LanguageStep({ onSelect }: { onSelect: (language: Language) => void }) 
             data-testid={`onboarding-language-${language}-button`}
             onClick={() => onSelect(language)}
           >
-            {resources[language].translation.app.languageName}
+            {LANGUAGE_NAMES[language]}
           </Button>
         ))}
       </div>
@@ -70,7 +70,7 @@ function PrivacyStep({ onBack, onContinue }: { onBack: () => void; onContinue: (
           </li>
         ))}
       </ul>
-      <p className="text-sm text-muted-foreground">{t('onboarding.privacy.disclaimer')}</p>
+      <p className="text-sm text-muted-foreground">{t('common.disclaimer')}</p>
       <div className="flex gap-3">
         <Button variant="outline" data-testid="onboarding-privacy-back-button" onClick={onBack}>
           {t('common.back')}

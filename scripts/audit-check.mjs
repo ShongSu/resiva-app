@@ -19,6 +19,12 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const EXCEPTIONS_FILE = join(ROOT, 'docs', 'security', 'audit-exceptions.json');
 const FAILING_SEVERITIES = new Set(['high', 'critical']);
 
+/**
+ * @typedef {{ package: string, advisories?: string[], reviewBy: string }} AuditException
+ * @typedef {{ severity?: string, fixAvailable?: unknown,
+ *   via?: Array<string | { url?: string, source?: string | number, title?: string }> }} Vulnerability
+ */
+
 function runAudit() {
   const args = ['audit', '--omit=dev', '--json'];
   // 由 npm 脚本启动时用同一个 npm；直接运行时退回 PATH 上的 npm。
@@ -31,23 +37,27 @@ function runAudit() {
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
     });
-  } catch (error) {
+  } catch (caught) {
+    const error = /** @type {{ stdout?: unknown, message?: string } | null | undefined} */ (caught);
     // npm audit 发现漏洞时以非零状态退出，结果仍在 stdout 里。
     if (error && typeof error.stdout === 'string' && error.stdout.trim().startsWith('{')) {
       return error.stdout;
     }
-    throw new Error(`npm audit could not run: ${error?.message ?? String(error)}`, {
-      cause: error,
+    throw new Error(`npm audit could not run: ${error?.message ?? String(caught)}`, {
+      cause: caught,
     });
   }
 }
 
+/** @param {string} today */
 function loadExceptions(today) {
   const parsed = JSON.parse(readFileSync(EXCEPTIONS_FILE, 'utf8'));
   if (!parsed || !Array.isArray(parsed.exceptions)) {
     throw new Error('docs/security/audit-exceptions.json must contain an "exceptions" array');
   }
+  /** @type {AuditException[]} */
   const active = [];
+  /** @type {string[]} */
   const problems = [];
   for (const entry of parsed.exceptions) {
     if (typeof entry?.package !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(entry?.reviewBy ?? '')) {
@@ -62,12 +72,18 @@ function loadExceptions(today) {
 }
 
 /** 一个包的漏洞来源（GHSA 网址或编号）；来源是另一个包时返回该包名。 */
+/** @param {Vulnerability} vulnerability */
 function advisoriesOf(vulnerability) {
   return (vulnerability.via ?? []).map((via) =>
     typeof via === 'string' ? via : (via.url ?? via.source ?? via.title ?? 'unknown'),
   );
 }
 
+/**
+ * @param {string} name
+ * @param {Vulnerability} vulnerability
+ * @param {AuditException[]} exceptions
+ */
 function isExcepted(name, vulnerability, exceptions) {
   return exceptions.some((entry) => {
     if (entry.package !== name) return false;

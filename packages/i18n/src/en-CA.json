@@ -70,7 +70,8 @@
     "range": "{{from}} to {{to}}",
     "rangeUntilNow": "{{from}} until now",
     "untilNow": "until now",
-    "optional": "optional"
+    "optional": "optional",
+    "disclaimer": "Resiva is an independent planning tool. It is not a government service and does not give legal advice. Results are for reference only."
   },
   "onboarding": {
     "stepOf": "Step {{current}} of {{total}}",
@@ -82,8 +83,7 @@
       "onlyDevice": "Your data is stored only in this browser on this device.",
       "noAccount": "No account is needed, and nothing is uploaded.",
       "mayClear": "The browser may clear stored data. Please back up regularly.",
-      "notEncrypted": "Browser storage is not encrypted. We recommend turning on your device’s screen lock.",
-      "disclaimer": "Resiva is an independent planning tool. It is not a government service and does not give legal advice."
+      "notEncrypted": "Browser storage is not encrypted. We recommend turning on your device’s screen lock."
     },
     "person": {
       "title": "Add the first person",
@@ -835,7 +835,36 @@
       "180": "Expiring within 180 days",
       "365": "Expiring within 365 days"
     },
-    "saveFailed": "Saving failed. Your settings were not changed."
+    "saveFailed": "Saving failed. Your settings were not changed.",
+    "ruleSources": {
+      "title": "Rule sources",
+      "description": "The rules used for the results, with the version and the date each was last checked against its sources.",
+      "ruleName": "Rule",
+      "version": "Version {{version}}",
+      "reviewedOn": "Checked on {{date}}",
+      "boundaryStatus": "Edge rules",
+      "boundaryPending": "Edge rules not yet checked",
+      "boundaryVerified": "Edge rules checked",
+      "officialSources": "Official sources",
+      "sourceReviewed": "Checked on {{date}}"
+    },
+    "install": {
+      "title": "Install",
+      "description": "You can add Resiva to your device and open it like an app.",
+      "button": "Install Resiva",
+      "installed": "Resiva is installed on this device.",
+      "iosSafari": "On iPhone or iPad, open this page in Safari, tap the Share button, then choose Add to Home Screen.",
+      "firefoxDesktop": "Firefox on a computer can’t install web apps. You can keep using Resiva in the browser, or open it in a different browser to install it.",
+      "otherBrowser": "Open your browser’s menu and look for Install app or Add to Home Screen. If it isn’t there, this browser can’t install Resiva.",
+      "worksWithoutInstall": "Resiva works normally without installing."
+    },
+    "about": {
+      "title": "About",
+      "version": "Version {{version}}",
+      "privacyBackup": "A backup file contains all your records. Keep it as a sensitive file.",
+      "licensesTitle": "Open-source licenses",
+      "licensesDescription": "Resiva is built with these open-source packages."
+    }
   },
   "planner": {
     "title": "Planned trips",
@@ -920,7 +949,7 @@
     "assumptionOutside": "Days after today that are not in a plan are counted as days in Canada.",
     "assumptionRecords": "Only your recorded trips and the selected plans are used.",
     "assumptionBoundary": "Edge rules such as the window start have not been checked against official sources yet, so the cautious reading is used.",
-    "notGuaranteed": "These results are for planning only. They are not a guarantee and not an official decision.",
+    "notGuaranteed": "These results are for planning only. They do not mean a trip is safe, and they are not an official decision.",
     "earliestTitle": "Earliest date the requirement is met",
     "earliestFound": "{{rule}}: {{date}}",
     "earliestAlreadyMet": "{{rule}}: already met",

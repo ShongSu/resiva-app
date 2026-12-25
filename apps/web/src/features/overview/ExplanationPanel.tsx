@@ -247,6 +247,10 @@ function PanelBody({
       <Section title={t('explanation.section.notEvaluated')}>
         <p className="break-words text-sm">{t('explanation.notEvaluatedBody')}</p>
       </Section>
+
+      <p className="break-words text-sm text-muted-foreground" data-testid="panel-disclaimer">
+        {t('common.disclaimer')}
+      </p>
     </div>
   );
 }

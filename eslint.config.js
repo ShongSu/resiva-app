@@ -37,6 +37,12 @@ const PERSISTENCE_CLOCK = [
   },
 ];
 
+// apps/web/src 里的外部链接只经 OfficialLink，不直接写 target="_blank"（NFR1.9）。
+const WEB_NO_BLANK_TARGET = {
+  selector: "JSXAttribute[name.name='target'][value.value='_blank']",
+  message: 'Use OfficialLink instead of target="_blank" (NFR1.9).',
+};
+
 // apps/web/src 不直接读系统时间："今天"只经 useToday 和注入的 today()（NFR13.4）。
 const WEB_CLOCK = [
   {
@@ -114,6 +120,7 @@ export default tseslint.config(
       '**/test-results/**',
       '**/node_modules/**',
       '**/dev-dist/**',
+      '.tmp/**',
     ],
   },
   js.configs.recommended,
@@ -242,6 +249,13 @@ export default tseslint.config(
           patterns: [WEB_DEXIE_PATTERN, ...WEB_ENGINE_PATTERNS, ...WEB_PLANNER_PATTERNS],
         },
       ],
+      'no-restricted-syntax': ['error', NO_INNER_HTML, ...WEB_CLOCK, WEB_NO_BLANK_TARGET],
+    },
+  },
+  {
+    // 例外零：OfficialLink.tsx 可以写 target="_blank"；其余选择器原样保留。
+    files: ['apps/web/src/components/OfficialLink.tsx'],
+    rules: {
       'no-restricted-syntax': ['error', NO_INNER_HTML, ...WEB_CLOCK],
     },
   },

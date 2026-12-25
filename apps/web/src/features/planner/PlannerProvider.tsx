@@ -12,6 +12,7 @@ import {
   type RuleId,
 } from '@resiva/domain';
 import { logErrorCode } from '../../lib/logErrorCode';
+import { mark, PERF_MARKS } from '../../lib/perfMarks';
 import { useToday } from '../../lib/useToday';
 import {
   computeMissingInfo,
@@ -224,6 +225,7 @@ export function PlannerProvider({
       };
 
       const runOnMainThread = (request: PlanRequest) => {
+        mark(PERF_MARKS.plannerPath, 'main');
         void runPlanRequest(request, {
           emit: handle,
           isCurrent,
@@ -241,6 +243,7 @@ export function PlannerProvider({
           return runOnMainThread(request);
         }
         workerRef.current = worker;
+        mark(PERF_MARKS.plannerPath, 'worker');
         let received = false;
         const onWorkerFailure = () => {
           if (!isCurrent() || workerRef.current !== worker) return;

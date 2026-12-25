@@ -56,6 +56,10 @@ jobs:
       - name: Audit production dependencies
         run: npm run audit:check
 
+      # 8. 许可证检查：生产依赖的许可证都在允许清单内，且与已提交的列表一致
+      - name: License check
+        run: npm run licenses:check
+
       # 8. 包含开发依赖的漏洞检查，只提示不失败
       - name: Audit all dependencies (advisory)
         continue-on-error: true

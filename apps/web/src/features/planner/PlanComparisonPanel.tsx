@@ -1,6 +1,8 @@
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { addDays, type Id, type PlannedTripWithParticipations } from '@resiva/domain';
+import { PerfMark } from '../../lib/PerfMark';
+import { PERF_MARKS } from '../../lib/perfMarks';
 import { PersonComparison, PlanAssumptionNotice } from './ComparisonResults';
 import { EvaluationDatesField, validEvaluationDates } from './EvaluationDatesField';
 import { defaultEvaluation } from './plannedHelpers';
@@ -56,6 +58,7 @@ export function PlanComparisonPanel({
         </p>
       ) : null}
       <div className="grid min-w-0 gap-3" aria-live="polite" data-testid="plan-compare-results">
+        {comparison.status === 'done' ? <PerfMark name={PERF_MARKS.compareDone} /> : null}
         {comparison.status === 'computing' ? (
           <p data-testid="plan-computing">{t('planner.calculating')}</p>
         ) : null}
