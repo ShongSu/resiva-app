@@ -15,6 +15,7 @@ describe('dirtyPaths', () => {
       ' M docs/release/performance.md',
       '?? docs/release/rollback-check.md',
       '?? .tmp/perf/results.json',
+      ' M aidlc/spaces/default/intents/x/aidlc-state.md',
       ' M apps/web/src/main.tsx',
       '?? scripts/new.mjs',
     ].join('\n');

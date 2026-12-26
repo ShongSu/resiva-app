@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 
 /** 本机发布脚本写入的位置：检查工作区是否干净时不算改动（基础设施审阅）。 */
-export const CLEAN_TREE_IGNORED_PREFIXES = ['docs/release/', '.tmp/'];
+export const CLEAN_TREE_IGNORED_PREFIXES = ['docs/release/', '.tmp/', 'aidlc/'];
 
 /**
  * 解析 `git status --porcelain` 的输出，返回不在忽略位置里的路径。
