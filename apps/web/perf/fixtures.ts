@@ -267,6 +267,16 @@ export function buildSingle(): Tables {
   return tables;
 }
 
+/**
+ * 回滚核对用的小家庭基准备份（security-design 13）：3 人，每人 30 次出行，
+ * 3 条人人参加的计划。只用虚构人物；不写文件，由回滚核对自己存放。
+ */
+export function buildRollbackBackup(): BackupFileData {
+  const tables = scale(3, 30);
+  addPlans(tables, 3);
+  return toBackupFile(tables);
+}
+
 export function buildTrips5(): Tables {
   return scale(5, 300);
 }
