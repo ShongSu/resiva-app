@@ -143,14 +143,20 @@
   - `apps/web/perf/report.ts`：写 `.tmp/perf/results.json` 和 `docs/release/performance.md`（编号、内容、目标、中位数、是否达到、备注；U5 的三档判定；超出 20% 的标记；NFR6.13 的分页结论）。只写相对路径、浏览器和 Playwright 版本。
   - 根 `package.json` 新增 `perf`：构建后运行 `playwright test --config apps/web/perf/perf.config.ts`。脚本开始时检查 `git status --porcelain`，忽略 `docs/release/` 和 `.tmp/`。
 
-- [ ] **Step 15 — 性能实测（运行一次）**
+- [x] **Step 15 — 性能实测（运行一次）**
   - 运行 `npm run perf`，生成 `docs/release/performance.md`。
   - 结果写进 `code-summary.md`。本步不为达标改代码：没达到的项按 `monitoring-design.md` 第 2 节分类（已知偏离、需要优化、NFR6.13 是否要分页），交给产品负责人决定；需要改代码的作为后续工作列出。
 
-- [ ] **Step 16 — 真实浏览器回滚核对（实现和运行）**（NFR8.22）
+- [x] **Step 16 — 真实浏览器回滚核对（实现和运行）**（NFR8.22）
   - `apps/web/perf/rollback.spec.ts`：按 security-design 第 13 节：`launchPersistentContext(.tmp/rollback/<浏览器>, { serviceWorkers: 'block' })`；每步先比较页面入口脚本文件名与目标构建的 `dist/index.html`；三步（版本 4 用版本 3 打开再回来；`createObjectStore('restorePoints')` 抛错让版本 4 升级失败，再用版本 3 打开；版本 3 用版本 2 打开删人，再用新构建看"无法读取"计数）。
   - `scripts/rollback-check.mjs`：检查工作区（同上忽略规则）；`git worktree add` 检出 `92fbb78` 和 `08b5505` 到 `.tmp/rollback-builds/`，各自 `npm ci` 加 `npm run build`；构建当前提交；依次在端口 4173 上起停 `vite preview`，按浏览器运行 `rollback.spec.ts`；结束时删除工作树。根 `package.json` 新增 `rollback-check`。
   - 在本机已安装的浏览器上运行一次（至少 Chromium；Firefox 和 WebKit 已安装时一起），结果写进 `docs/release/rollback-check.md`；没有运行的浏览器在记录和 `code-summary.md` 里写明。
+
+- [x] **Step 16a — 孤立的计划参与记录（修复，产品负责人在 Step 16 后要求）**（NFR8.22、U5 回滚说明）
+  - 起因：Step 16 第 3 步实测，回滚到版本 2 期间删除人员后，新构建不提示，只属于被删人员的计划谁都看不到。
+  - `packages/persistence` 的计划读取（`listPlannedTrips` 及其调用的读取）：没有对应人员的参与记录跳过，计入现有的"无法读取"计数；参与记录全部被跳过的计划也计入，不在列表里出现。不改数据格式，不删除任何记录。
+  - 存储测试：库里有一条指向不存在人员的参与记录（共享计划和只属于这个人的计划各一条），列表跳过并计数，其他数据不变。
+  - 重跑 `rollback-check`（Chromium），第 3 步通过，更新 `docs/release/rollback-check.md`。
 
 - [ ] **Step 17 — 两次构建比较（实现和运行）**（NFR10.9）
   - `scripts/compare-builds.mjs`：在 `.tmp/build-a`、`.tmp/build-b` 用 `git worktree add` 检出当前提交，各自 `npm ci` 和 `npm run build`，比较 `apps/web/dist` 全部文件（包括 `.vite/manifest.json`）的清单和 SHA-256，不设例外；结束时删除工作树。

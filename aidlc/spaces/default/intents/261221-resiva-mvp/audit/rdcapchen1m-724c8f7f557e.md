@@ -26470,3 +26470,254 @@
 **Details**: Commit and push Steps 1 to 14 now
 
 ---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-25T20:13:22Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: code-generation
+**Tool**: Task
+**Details**: dispatch of aidlc-developer-agent
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-25T20:13:23Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-developer-agent
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-26T18:52:36Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-developer-agent
+**Message**: Step 15 已完成，`docs/release/performance.md` 已生成，计划里的 Step 15 已勾选。一次完整运行（5 次重复，取中位数）通过了 10 个场景，没有无效测量。\n\n## 总耗时和脚本改动\n- **总耗时：** 约 6 分钟，其中构建加端到端测量 5.4 分钟，远低于预计的 20 到 40 分钟。\n- **小偏离：** 干净工作区检查只因 `aidlc/` 下的
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-26T18:52:50Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261221-resiva-mvp/construction/u8-release/code-generation/code-generation-plan.md
+**Context**: construction > u8-release > code-generation > code-generation-plan.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-26T18:52:51Z
+**Event**: DECISION_RECORDED
+**Stage**: code-generation
+**Decision**: Performance: 6 items need optimisation, 2 known deviations. Optimise the 6 inside U8 now, or record them as known issues and continue Steps 16 to 20?
+**Options**: Optimise the 6 now, accept the 2 deviations; Record all as known issues, continue Steps 16 to 20, optimise later; Finish Steps 16 to 20 first, then optimise
+**Question Id**: c6613772
+**Question Type**: stage-question
+**Question Chat**: sess_1ca95b1c-d041-4c3c-a013-5e1fe23a3897
+**Question Shows**: sha256:bc5eaaf72c5bd1a3af450bd5b8940399a783c86bd43c2d2b0dcc9ac110341412
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-26T18:54:35Z
+**Event**: HUMAN_TURN
+**Session**: sess_1ca95b1c-d041-4c3c-a013-5e1fe23a3897
+**Origin**: person
+**Source**: typed
+**Message Id**: 26c0760a
+**Open Questions**: 81eb4309, 4342147b, 4428e1d5, eeb447dc, be30e3a7, d8a6f402, 246ac283, 3ed4504a, ecf2cd41, f5ec08ca, fdef45fc, 95b76da0, 67ceeefb, 83253b1d, 6328a18a, 4612e92a, ea303f6a, c6613772
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261221-resiva-mvp/construction/u8-release/code-generation/code-generation-questions.md","entries":{"Plan Approval":"82c2f9c132940f02"}}
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-26T18:54:40Z
+**Event**: QUESTION_ANSWERED
+**Stage**: code-generation
+**Details**: Record all as known issues, continue Steps 16 to 20, optimise later
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-26T18:54:54Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: code-generation
+**Tool**: Task
+**Details**: dispatch of aidlc-developer-agent
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-26T18:54:54Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-developer-agent
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-26T20:28:39Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-developer-agent
+**Message**: Step 16 已完成并勾选。Chromium 上步骤 1、2 通过，步骤 3 与 U5 的结论不同。我没有提交任何东西。\n\n## 文件\n- 新增 `apps/web/perf/rollback.spec.ts`（三个步骤，自己依次起停三份构建的 `vite preview`）和 `apps/web/perf/rollback.config.ts`。\n- 新增 `scripts/rollback-
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-26T20:28:51Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261221-resiva-mvp/construction/u8-release/code-generation/code-generation-plan.md
+**Context**: construction > u8-release > code-generation > code-generation-plan.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-26T20:28:52Z
+**Event**: DECISION_RECORDED
+**Stage**: code-generation
+**Decision**: Rollback step 3 differs from U5: orphan plan participations after deleting a person under the old build are not counted. Record as known issue or fix in U8? Also commit and push Step 15 and 16 files so Step 17 can run on a clean tree?
+**Options**: Known issue, commit and push, continue; Fix it in U8 now, then commit and push; Other
+**Question Id**: 059de9eb
+**Question Type**: stage-question
+**Question Chat**: sess_1ca95b1c-d041-4c3c-a013-5e1fe23a3897
+**Question Shows**: sha256:b67d029beabfb47226c60871354bbe5483c957bec2652b9aad07a1d2807ae491
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-26T20:36:56Z
+**Event**: HUMAN_TURN
+**Session**: sess_1ca95b1c-d041-4c3c-a013-5e1fe23a3897
+**Origin**: person
+**Source**: typed
+**Message Id**: 6a121eb2
+**Open Questions**: 81eb4309, 4342147b, 4428e1d5, eeb447dc, be30e3a7, d8a6f402, 246ac283, 3ed4504a, ecf2cd41, f5ec08ca, fdef45fc, 95b76da0, 67ceeefb, 83253b1d, 6328a18a, 4612e92a, ea303f6a, c6613772, 059de9eb
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261221-resiva-mvp/construction/u8-release/code-generation/code-generation-questions.md","entries":{"Plan Approval":"82c2f9c132940f02"}}
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-26T20:37:03Z
+**Event**: QUESTION_ANSWERED
+**Stage**: code-generation
+**Details**: Fix it in U8 now, then commit and push
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-26T20:37:13Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261221-resiva-mvp/construction/u8-release/code-generation/code-generation-plan.md
+**Context**: construction > u8-release > code-generation > code-generation-plan.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-26T20:38:07Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: code-generation
+**Tool**: Task
+**Details**: dispatch of aidlc-developer-agent
+
+---
+
+## Subagent Dispatched
+**Timestamp**: 2026-12-26T20:38:07Z
+**Event**: SUBAGENT_DISPATCHED
+**Agent Type**: aidlc-developer-agent
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-26T20:38:20Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/packages/persistence/src/plannerRepository.ts
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-26T20:38:21Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/packages/persistence/src/plannerRepository.ts
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-26T20:38:33Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/packages/persistence/test/planner-u5.test.ts
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-26T20:40:37Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/scripts/lib/rollbackRecord.mjs
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-26T20:40:43Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Edit
+**Details**: <project-dir>/scripts/test/rollbackCheck.test.ts
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-26T20:42:32Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-developer-agent
+**Message**: Step 16a 已完成并在计划里打了勾。回滚核对第 3 步（Chromium）现在通过。\n\n**修改的文件**\n- `packages/persistence/src/plannerRepository.ts`:`readPlanned` 现在会读出人员主键。参与记录的 `profileId` 没有对应人员行时，跳过并计入 `skipped`。参与记录全部被跳过的计划，按原有逻辑计入 `skip
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-26T20:42:43Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261221-resiva-mvp/construction/u8-release/code-generation/code-generation-plan.md
+**Context**: construction > u8-release > code-generation > code-generation-plan.md
+
+---
