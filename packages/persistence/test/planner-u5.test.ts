@@ -384,6 +384,38 @@ describe('计划增删改查', () => {
     expect(listed.skipped).toBe(4);
   });
 
+  it('参与记录指向不存在的人员：跳过并计数；共享计划保留其他人，只属于该人的计划不列出，不删除任何记录', async () => {
+    const storage = await setupStorage();
+    const mom = await makePerson(storage);
+    const dad = await makePerson(storage, 'Test Dad');
+    const shared = await savePlan(storage, plan([mom, dad], '2027-02-01', '2027-02-05'));
+    const dadOnly = await savePlan(storage, plan([dad], '2027-05-01', '2027-05-05'));
+    // 模拟回滚到旧版本期间删除了这个人：人员行没有了，参与记录还在。
+    await storage.db.people.delete(dad);
+    const rowsBefore = {
+      trips: await storage.db.plannedTrips.toArray(),
+      participations: await storage.db.plannedParticipations.toArray(),
+    };
+
+    const listed = await storage.planner.listPlannedTrips();
+    expect(listed.items.map((item) => item.plannedTrip.id)).toEqual([shared.plannedTrip.id]);
+    expect(listed.items[0]!.participations.map((row) => row.profileId)).toEqual([mom]);
+    // 共享计划里的孤立参与记录 1，只属于该人的计划：孤立参与记录 1 加计划 1。
+    expect(listed.skipped).toBe(3);
+
+    // 数据原样保留。
+    expect(await storage.db.plannedTrips.toArray()).toEqual(rowsBefore.trips);
+    expect(await storage.db.plannedParticipations.toArray()).toEqual(rowsBefore.participations);
+    expect(await storage.db.plannedTrips.get(dadOnly.plannedTrip.id)).toBeDefined();
+
+    // 情景读取和实际出行快照不因孤立记录出错。
+    const scenarios = await storage.planner.listScenarios();
+    expect(scenarios.flatMap((s) => s.plannedTrips.map((p) => p.plannedTrip.id))).toEqual([
+      shared.plannedTrip.id,
+    ]);
+    expect(await storage.facts.getPersonSnapshot(mom)).toBeDefined();
+  });
+
   it('listScenarios 返回情景和它的计划；deleteScenario 一并删除计划，不存在返回 NOT_FOUND', async () => {
     const storage = await setupStorage();
     const mom = await makePerson(storage);

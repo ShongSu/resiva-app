@@ -155,10 +155,12 @@ export function createPlannerRepository(deps: PlannerRepositoryDeps): PlannerRep
     items: PlannedTripWithParticipations[];
     skipped: number;
   }> {
-    const [tripRows, participationRows] = await Promise.all([
+    const [tripRows, participationRows, personKeys] = await Promise.all([
       db.plannedTrips.toArray(),
       db.plannedParticipations.toArray(),
+      db.people.toCollection().primaryKeys(),
     ]);
+    const personIds = new Set<Id>(personKeys.map(String));
     let skipped = 0;
     const trips = new Map<Id, PlannedTrip>();
     for (const row of tripRows) {
@@ -169,7 +171,12 @@ export function createPlannerRepository(deps: PlannerRepositoryDeps): PlannerRep
     const byTrip = new Map<Id, PlannedParticipation[]>();
     for (const row of participationRows) {
       const parsed = PlannedParticipationSchema.safeParse(row);
-      if (!parsed.success || !trips.has(parsed.data.plannedTripId)) {
+      // 没有对应人员的参与记录（例如回滚到旧版本期间删除了人员）：跳过并计数，不删除。
+      if (
+        !parsed.success ||
+        !trips.has(parsed.data.plannedTripId) ||
+        !personIds.has(parsed.data.profileId)
+      ) {
         skipped += 1;
         continue;
       }
