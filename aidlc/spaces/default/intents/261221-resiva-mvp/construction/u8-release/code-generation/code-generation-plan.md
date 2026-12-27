@@ -158,20 +158,20 @@
   - 存储测试：库里有一条指向不存在人员的参与记录（共享计划和只属于这个人的计划各一条），列表跳过并计数，其他数据不变。
   - 重跑 `rollback-check`（Chromium），第 3 步通过，更新 `docs/release/rollback-check.md`。
 
-- [ ] **Step 17 — 两次构建比较（实现和运行）**（NFR10.9）
+- [x] **Step 17 — 两次构建比较（实现和运行）**（NFR10.9）
   - `scripts/compare-builds.mjs`：在 `.tmp/build-a`、`.tmp/build-b` 用 `git worktree add` 检出当前提交，各自 `npm ci` 和 `npm run build`，比较 `apps/web/dist` 全部文件（包括 `.vite/manifest.json`）的清单和 SHA-256，不设例外；结束时删除工作树。
   - `scripts/lib/compareDirs.mjs` 的比较函数有单元测试（相同、多文件、少文件、内容不同）。约 4 个。
   - 运行一次，结果写进 `docs/release/build.md`；有差异时找出原因写明，本步不算完成，停止并报告。
 
-- [ ] **Step 18 — 发布文档**（unit-of-work U8、NFR2.25、NFR9.7）
+- [x] **Step 18 — 发布文档**（unit-of-work U8、NFR2.25、NFR9.7）
   - `docs/release/`：`release-notes.md`（版本 0.1.0 草稿：功能清单、平台安装限制表、规则核实状态"两条都待核实"、性能结论和已知偏离、回滚结论、首屏体积、托管风险说明的占位）、`build.md`、`release-checklist.md`（含"选定免费托管"一项和家人自用的前提）、`hosting-checklist.md`、`accessibility-walkthrough.md` 和 `compatibility-walkthrough.md`（步骤和空的结果表，由产品负责人填写）、`rollback-check.md`、`performance.md`。
   - 文档里不写邮箱、密钥文件名和个人路径；发布清单只写"运行 `node scripts/scan-repo.mjs`"。运行 `release-docs.test.ts` 确认通过。
 
-- [ ] **Step 19 — 全部检查**
+- [x] **Step 19 — 全部检查**
   - 运行 `npm run verify`（格式、lint、类型、覆盖率、漏洞、许可证、构建、构建产物检查、端到端），全部通过；记下总耗时。已知不稳定用例失败时只重跑。
   - 运行 `node scripts/scan-repo.mjs`，结果写进 `code-summary.md`。
 
-- [ ] **Step 20 — 代码摘要**
+- [x] **Step 20 — 代码摘要**
   - `code-summary.md`：如何运行、新增和修改的文件、与设计的差异、写了但没运行的测试（Firefox 和 WebKit 的端到端由每周工作流运行；没装的浏览器上的回滚核对）、性能结果和待决定项、首屏体积、`scan-repo` 结果、留给发布流程的人工事项（规则核实、无障碍和兼容走查、选定托管）。
   - `source-manifest.json` 和 `traceability.json` 由主持流程的一方在构建结束后写。
 

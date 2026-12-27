@@ -1,0 +1,20 @@
+{
+  "stage": "code-generation",
+  "unit": "u8-release",
+  "upstream_ids": ["AC8.2.1", "AC8.2.2", "AC8.4.1", "AC8.4.2", "NFR2.7", "NFR1.9", "NFR13.8", "NFR13.9", "NFR2.23", "NFR2.24", "NFR2.25", "NFR12.10", "NFR3.11"],
+  "coverage": [
+    { "id": "AC8.2.1", "status": "OK", "target": "apps/web/src/features/settings/InstallSection.tsx" },
+    { "id": "AC8.2.2", "status": "OK", "target": "apps/web/src/features/settings/useInstallPrompt.ts" },
+    { "id": "AC8.4.1", "status": "OK", "target": "apps/web/src/features/settings/about/AboutSection.tsx" },
+    { "id": "AC8.4.2", "status": "OK", "target": "apps/web/src/features/settings/RuleSourcesSection.tsx" },
+    { "id": "NFR2.7", "status": "OK", "target": "docs/release/hosting-checklist.md" },
+    { "id": "NFR1.9", "status": "OK", "target": "apps/web/src/components/OfficialLink.tsx" },
+    { "id": "NFR13.8", "status": "OK", "target": "packages/i18n/test/wording-release.test.ts" },
+    { "id": "NFR13.9", "status": "OK", "target": "packages/domain/test/rules-verification.test.ts" },
+    { "id": "NFR2.23", "status": "OK", "target": "scripts/lib/distChecks.mjs" },
+    { "id": "NFR2.24", "status": "OK", "target": "scripts/licenses.mjs" },
+    { "id": "NFR2.25", "status": "OK", "target": "docs/release/hosting-checklist.md" },
+    { "id": "NFR12.10", "status": "OK", "target": "scripts/test/release-docs.test.ts" },
+    { "id": "NFR3.11", "status": "OK", "target": "apps/web/src/features/settings/about/AboutSection.tsx" }
+  ]
+}
