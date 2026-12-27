@@ -99,6 +99,35 @@ describe('OverviewPage', () => {
     expect(screen.getAllByTestId(/^citizenship-card-/)).toHaveLength(2);
   });
 
+  it('the person dropdown shows the whole family by default and filters to one person', async () => {
+    const services = await createTestServices();
+    const momId = await seedPerson(services, SCENARIOS[0]![1]);
+    const kidId = await seedPerson(services, SCENARIOS[2]![1]);
+    const { user } = renderApp(services);
+    expect(await screen.findAllByTestId(/^pr-card-/)).toHaveLength(2);
+    const select = screen.getByTestId('person-switcher-select');
+    expect(within(select).getAllByRole('option')[0]).toHaveTextContent('Whole family');
+
+    await user.selectOptions(select, kidId);
+    await waitFor(() => expect(screen.getAllByTestId(/^pr-card-/)).toHaveLength(1));
+    expect(screen.getByTestId(`pr-card-${kidId}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`pr-card-${momId}`)).not.toBeInTheDocument();
+    expect(screen.getAllByTestId(/^citizenship-card-/)).toHaveLength(1);
+    expect(screen.getByTestId('person-switcher-announcement')).toHaveTextContent(
+      'Viewing Test Kid',
+    );
+
+    await user.selectOptions(select, momId);
+    await waitFor(() => expect(screen.getByTestId(`pr-card-${momId}`)).toBeInTheDocument());
+    expect(screen.queryByTestId(`pr-card-${kidId}`)).not.toBeInTheDocument();
+
+    await user.selectOptions(select, 'Whole family');
+    await waitFor(() => expect(screen.getAllByTestId(/^pr-card-/)).toHaveLength(2));
+    expect(screen.getByTestId('person-switcher-announcement')).toHaveTextContent(
+      'Viewing the whole family',
+    );
+  });
+
   it('shows the add-person entry when nobody has been added', async () => {
     const services = await createTestServices();
     await services.settings.update({ onboardingCompleted: true });

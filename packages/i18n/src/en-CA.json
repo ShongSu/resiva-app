@@ -414,6 +414,8 @@
     "title": "Overview",
     "personSwitcher": "Person",
     "viewing": "Viewing {{name}}",
+    "allPeople": "Whole family",
+    "viewingAll": "Viewing the whole family",
     "calcTo": "Calculated to {{date}} (today {{today}})",
     "calcToLabel": "Calculate to",
     "changeCalcTo": "Change date",

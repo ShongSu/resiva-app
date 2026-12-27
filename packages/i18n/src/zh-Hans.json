@@ -400,6 +400,8 @@
     "title": "总览",
     "personSwitcher": "人员",
     "viewing": "正在查看 {{name}}",
+    "allPeople": "全部家人",
+    "viewingAll": "正在查看全部家人",
     "calcTo": "计算到 {{date}}（今天 {{today}}）",
     "calcToLabel": "计算到",
     "changeCalcTo": "修改日期",

@@ -356,12 +356,15 @@ describe('person switcher and overview when people are archived', () => {
     const dadId = await seedPerson(services, DAD);
     const { user } = renderApp(services, { path: '/' });
     const select = await screen.findByTestId('person-switcher-select');
+    // 总览默认显示全部家人；选 Test Mom 只看她。
+    await user.selectOptions(select, momId);
     expect(select).toHaveValue(momId);
     await services.facts.setArchived(momId, true);
     await waitFor(() => expect(screen.getByTestId('person-switcher-select')).toHaveValue(dadId));
+    // 选项是"全部家人"加 Test Dad。
     expect(
       within(screen.getByTestId('person-switcher-select')).getAllByRole('option'),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
     await services.facts.setArchived(dadId, true);
     expect(await screen.findByTestId('overview-all-archived')).toHaveTextContent(
       'Everyone is archived.',

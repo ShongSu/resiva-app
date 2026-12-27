@@ -33,10 +33,16 @@ const RELEVANT_KINDS: ReadonlyArray<string> = ['document', 'person', 'restore', 
  * 证件区域（functional-spec 第 8 节）：所有未归档的人的证件一次批量读取，
  * 按真实今天（不是计算日期）分成已到期和即将到期；没有要提醒的证件时整个区域不显示。
  */
-export function DocumentReminders() {
+export function DocumentReminders({
+  shown,
+}: {
+  /** 只提醒这些人的证件；不传时是全部未归档的人。 */
+  shown?: ReadonlyArray<PersonProfile>;
+} = {}) {
   const { t } = useTranslation();
   const display = useDisplayDate();
-  const { services, people, settings } = useApp();
+  const { services, people: allActive, settings } = useApp();
+  const people = shown ?? allActive;
   const today = useToday();
   const reminderDays = settings.documentReminderDays ?? DEFAULT_REMINDER_DAYS;
   const idsKey = people.map((person) => person.id).join(',');

@@ -105,7 +105,7 @@ describe('app refresh after a restore (T18)', () => {
 
   it('goes back to the overview from any page when data is restored somewhere else, and picks a person who exists', async () => {
     const services = await setup();
-    renderApp(services, { path: '/trips' });
+    const { user } = renderApp(services, { path: '/trips' });
     await screen.findByTestId('trips-page');
     await act(async () => {
       const outcome = await services.dataTransaction.replaceAll({
@@ -119,6 +119,9 @@ describe('app refresh after a restore (T18)', () => {
     expect(await screen.findByTestId('restore-done-notice')).toBeInTheDocument();
     // 当前人员是恢复进来的第一个未归档的人，不是恢复前那个人。
     expect(await screen.findByTestId(`pr-card-${BACKUP_FAMILY_IDS.mom}`)).toBeInTheDocument();
+    // 总览默认显示全部家人；当前人员在只看一个人的页面（出行页）的切换器里核对。
+    await user.click(screen.getByTestId('nav-trips-link'));
+    await screen.findByTestId('trips-page');
     expect(screen.getByTestId('person-switcher-select')).toHaveValue(BACKUP_FAMILY_IDS.mom);
   });
 
@@ -127,7 +130,7 @@ describe('app refresh after a restore (T18)', () => {
     const payload = familyPayload();
     // 先恢复一次家庭夹具，选 Test Dad 作为当前人员，再恢复同一份备份。
     await services.dataTransaction.replaceAll({ source: 'file', payload });
-    const { user } = renderApp(services, { path: '/' });
+    const { user } = renderApp(services, { path: '/trips' });
     const switcher = await screen.findByTestId('person-switcher-select');
     expect(switcher).toHaveValue(BACKUP_FAMILY_IDS.mom);
     await user.selectOptions(switcher, BACKUP_FAMILY_IDS.dad);
@@ -136,6 +139,9 @@ describe('app refresh after a restore (T18)', () => {
       await services.dataTransaction.replaceAll({ source: 'file', payload });
     });
     await screen.findByTestId('restore-done-notice');
+    // 恢复后回到总览（默认显示全部家人）；回到出行页核对当前人员仍是 Test Dad。
+    await user.click(screen.getByTestId('nav-trips-link'));
+    await screen.findByTestId('trips-page');
     expect(screen.getByTestId('person-switcher-select')).toHaveValue(BACKUP_FAMILY_IDS.dad);
   });
 

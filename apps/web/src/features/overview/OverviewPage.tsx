@@ -81,8 +81,12 @@ export function OverviewPage() {
   const person = useCurrentPerson();
   const today: IsoDate = useToday();
   const [calculationDate, setCalculationDate] = React.useState<IsoDate | null>(null);
+  // 人员下拉框：默认"全部家人"，列出每位未归档的人（functional-spec U4）；
+  // 选某个人时只显示这个人的结果和证件提醒。页面状态，不保存。
+  const [showAll, setShowAll] = React.useState(true);
   const evaluationDate = calculationDate ?? today;
   const knownThrough = addDays(today, -1);
+  const shown = showAll || !person ? people : people.filter((member) => member.id === person.id);
 
   return (
     <div className="grid min-w-0 gap-5" data-testid="overview-page">
@@ -92,8 +96,11 @@ export function OverviewPage() {
       {person ? (
         <>
           <CalculationDateBar today={today} value={calculationDate} onChange={setCalculationDate} />
-          <PersonSwitcher id="overview-person-switcher" />
-          {people.map((member) => (
+          <PersonSwitcher
+            id="overview-person-switcher"
+            allOption={{ selected: showAll, onChange: setShowAll }}
+          />
+          {shown.map((member) => (
             <ErrorBoundary key={member.id}>
               <PersonResultSection
                 person={member}
@@ -103,7 +110,7 @@ export function OverviewPage() {
             </ErrorBoundary>
           ))}
           <ErrorBoundary>
-            <DocumentReminders />
+            <DocumentReminders shown={shown} />
           </ErrorBoundary>
           <QuickAddTripButton profileId={person.id} />
         </>
