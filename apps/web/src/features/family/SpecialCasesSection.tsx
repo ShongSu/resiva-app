@@ -256,8 +256,9 @@ function SpecialList({
   const titleId = `special-${kind}-title`;
   return (
     <section className="grid gap-2" aria-labelledby={titleId} data-testid={`${kind}-subsection`}>
-      <div className="flex items-center justify-between gap-2">
-        <h3 id={titleId} className="font-semibold">
+      {/* 窄屏下标题和按钮放不下时按钮换到下一行，不撑出横向滚动（NFR5.2）。 */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id={titleId} className="min-w-0 break-words font-semibold">
           {title}
         </h3>
         <Button

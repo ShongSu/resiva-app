@@ -245,8 +245,8 @@ export function CoverageSection({ profileId }: { profileId: Id }) {
 
   return (
     <div className="grid gap-3" data-testid="coverage-section">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">{t('coverage.description')}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 text-sm text-muted-foreground">{t('coverage.description')}</p>
         <Button
           variant="outline"
           data-testid="coverage-add-button"

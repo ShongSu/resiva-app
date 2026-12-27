@@ -230,8 +230,8 @@ export function StatusTimelineSection({
 
   return (
     <div className="grid gap-3" data-testid="status-section">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">{t('status.description')}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 text-sm text-muted-foreground">{t('status.description')}</p>
         <Button
           variant="outline"
           data-testid="status-add-button"
