@@ -173,14 +173,17 @@ describe('accessibility with axe', () => {
       () => {
         expect(screen.getAllByTestId(/^pr-card-/)).toHaveLength(20);
         expect(screen.getAllByTestId(/^citizenship-card-/)).toHaveLength(20);
+        expect(screen.getAllByTestId(/^oas-card-/)).toHaveLength(20);
         expect(screen.queryAllByTestId('card-status-computing')).toHaveLength(0);
+        expect(screen.queryAllByTestId('oas-skeleton')).toHaveLength(0);
       },
       { timeout: 30_000 },
     );
     expect(
       screen.getAllByRole('heading', { level: 2, name: /^Results for Test Person/ }),
     ).toHaveLength(20);
-    expect(screen.getAllByRole('region', { name: /^Test Person \d+, / })).toHaveLength(40);
+    // 每个人三张卡片（PR、入籍、OAS），每张一个带名字的区域。
+    expect(screen.getAllByRole('region', { name: /^Test Person \d+, / })).toHaveLength(60);
     expect(await seriousViolations(container)).toEqual([]);
   }, 90_000);
 });

@@ -4,7 +4,12 @@ import {
   evaluatePrResidency,
   type BackupPayload,
 } from '@resiva/domain';
-import { BACKUP_FAMILY_IDS, BACKUP_FIXTURE_TODAY, buildBackupFamily } from '@resiva/test-fixtures';
+import {
+  BACKUP_FAMILY_IDS,
+  BACKUP_FIXTURE_TODAY,
+  buildBackupFamily,
+  buildBackupV2File,
+} from '@resiva/test-fixtures';
 import { describe, expect, it } from 'vitest';
 import { checkBackupSync, dataToTables } from '../src';
 import { setupStorage } from './helpers';
@@ -108,6 +113,40 @@ describe('备份往返契约（T2）', () => {
     });
     expect(strip(second.value.payload)).toEqual(strip(first.value.payload));
     expect(second.value.payload.exportedAt >= first.value.payload.exportedAt).toBe(true);
+  });
+
+  it('出生日期往返：有的保留，没有的仍然没有（BR6.2）', async () => {
+    const storage = await seeded();
+    const exported = await storage.dataTransaction.exportBackup();
+    if (!exported.ok) throw new Error('export failed');
+    await storage.dataTransaction.resetAll({ keepRestorePoint: false, language: 'en-CA' });
+    const checked = checkBackupSync(JSON.stringify(exported.value.payload));
+    if (!checked.ok) throw new Error('check failed');
+    await storage.dataTransaction.replaceAll({ source: 'file', payload: checked.payload });
+    const dad = await storage.db.people.get(BACKUP_FAMILY_IDS.dad);
+    const mom = await storage.db.people.get(BACKUP_FAMILY_IDS.mom);
+    expect(dad?.birthDate).toBe('1985-03-04');
+    expect(mom?.birthDate).toBeUndefined();
+  });
+
+  it('第 4 版以前的旧备份恢复后，出生日期保留（BR6.1）', async () => {
+    const storage = await setupStorage();
+    // 版本 2 夹具里没有人带出生日期，这里给第一个人加上一个（可选字段，旧格式本来就允许）。
+    const v2 = buildBackupV2File();
+    const people = [...(v2.data['people'] as Array<Record<string, unknown>>)];
+    people[0] = { ...people[0], birthDate: '1982-07-09' };
+    const withBirth = { ...v2, data: { ...v2.data, people } };
+    const checked = checkBackupSync(JSON.stringify(withBirth));
+    if (!checked.ok) throw new Error('check failed');
+    const restored = await storage.dataTransaction.replaceAll({
+      source: 'file',
+      payload: checked.payload,
+    });
+    expect(restored.ok).toBe(true);
+    const expected = checked.payload.data.people.find((p) => p.birthDate !== undefined);
+    expect(expected?.birthDate).toBeDefined();
+    const row = await storage.db.people.get(expected!.id);
+    expect(row?.birthDate).toBe(expected?.birthDate);
   });
 
   it('保留恢复点的重置之后，用恢复点恢复，结果也与导出前相等', async () => {

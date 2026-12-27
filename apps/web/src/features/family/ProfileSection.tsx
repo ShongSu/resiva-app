@@ -140,17 +140,18 @@ export function ProfileSection({ profile }: { profile: PersonProfile | null }) {
           setMessage(null);
         }}
       />
+      {/* 出生日期新建和编辑都显示（BR1.1、BR1.3）；引导页用 PersonFields，不含这一栏。 */}
+      <DateField
+        id="person-form-birth"
+        label={t('family.birthDate')}
+        value={extra.birthDate}
+        onChange={(birthDate) => setExtra({ ...extra, birthDate })}
+        testId="person-form-birth"
+        max={today()}
+        error={errors.birthDate}
+      />
       {profile ? (
         <>
-          <DateField
-            id="person-form-birth"
-            label={t('family.birthDate')}
-            value={extra.birthDate}
-            onChange={(birthDate) => setExtra({ ...extra, birthDate })}
-            testId="person-form-birth"
-            max={today()}
-            error={errors.birthDate}
-          />
           <div className="grid gap-1.5">
             <Label htmlFor="person-form-nationality">{t('family.nationality')}</Label>
             <Input

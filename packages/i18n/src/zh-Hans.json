@@ -410,6 +410,36 @@
     "emptyTitle": "先添加一位家庭成员",
     "addPerson": "添加人员"
   },
+  "oas": {
+    "title": "OAS 居住年限（参考）",
+    "status": {
+      "computed": "已计算",
+      "missing-birth-date": "需要出生日期",
+      "under-eighteen": "尚未开始计算"
+    },
+    "missingBirth": "填写出生日期后可以计算。",
+    "editBirth": "编辑出生日期",
+    "editBirthAria": "编辑出生日期：{{person}}",
+    "underEighteen": "满 18 岁后开始计算，18 岁生日是 {{date}}。",
+    "countedYears": "已计入 {{count}} 年",
+    "gap": "距 {{target}} 年还差 {{count}} 年",
+    "gapReached": "{{target}} 年：已达到",
+    "fortieths": "参考比例：约为全额的 {{years}}/40（仅供参考）",
+    "currentYear": "当前生日年已确认在加拿大 {{count}} 天",
+    "incompleteYears": "有 {{count}} 个生日年因记录不全未计入，补上这些年的记录后年数可能变多。",
+    "longAbsenceYears": "有 {{count}} 个生日年因长时间离境（超过 183 天）未计入。",
+    "notes": {
+      "title": "关于这个数字",
+      "reference": "这是按你记录的在加拿大的日子做的粗略参考，不是官方结论。",
+      "residence": "OAS 看的是在加拿大的居住年数，和在加拿大的在场天数不是一回事。这里只有记录覆盖了整个生日年、且没有超过 183 天的离境，这个生日年才会计入。",
+      "agreements": "加拿大和其他国家之间的社会保障协定可能改变年数的算法，这张卡片没有把它们算进去。",
+      "thresholds": "常见的门槛是：住在加拿大需要 10 年居住，住在境外需要 20 年，全额需要 40 年。具体情况请对照官方资料自行确认。"
+    },
+    "links": {
+      "service": "加拿大服务部的 OAS 说明",
+      "regulation": "《老年保障条例》第 21 条"
+    }
+  },
   "result": {
     "ruleName": "PR 居住义务",
     "statusLabel": "状态：{{status}}",

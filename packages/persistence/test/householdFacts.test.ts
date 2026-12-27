@@ -59,6 +59,31 @@ describe('persistence: household and people', () => {
     expect(missing.ok ? null : missing.error.code).toBe('NOT_FOUND');
   });
 
+  it('keeps the birth date when the update carries it along with a new name (BR1.2)', async () => {
+    const { facts } = await setupStorage();
+    const created = await facts.createPerson({ ...personInput(), birthDate: '1980-03-15' });
+    if (!created.ok) throw new Error('setup failed');
+    const updated = await facts.updatePerson(created.value.id, {
+      ...personInput('Test Mom 2'),
+      birthDate: '1980-03-15',
+    });
+    expect(updated.ok && updated.value).toMatchObject({
+      nickname: 'Test Mom 2',
+      birthDate: '1980-03-15',
+    });
+  });
+
+  it('removes the birth date when the update omits it (full replacement, BR1.2)', async () => {
+    const { facts } = await setupStorage();
+    const created = await facts.createPerson({ ...personInput(), birthDate: '1980-03-15' });
+    if (!created.ok) throw new Error('setup failed');
+    const updated = await facts.updatePerson(created.value.id, personInput());
+    if (!updated.ok) throw new Error('update failed');
+    expect(updated.value.birthDate).toBeUndefined();
+    const listed = await facts.listPeople();
+    expect(listed[0]?.birthDate).toBeUndefined();
+  });
+
   it('lists people in creation order', async () => {
     const { facts } = await setupStorage();
     await facts.createPerson(personInput('Test Mom'));

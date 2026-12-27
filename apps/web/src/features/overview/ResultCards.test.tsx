@@ -371,3 +371,39 @@ describe('citizenship safety margin line (T6)', () => {
     );
   });
 });
+
+describe('OAS card placement (BR4.7)', () => {
+  it('puts the PR, citizenship and OAS cards in that order in each person’s result section', async () => {
+    const services = await createTestServices();
+    const momId = await seedPerson(services, MOM);
+    const kidId = await seedPerson(services, {
+      nickname: 'Test Kid',
+      trackingStartDate: '2024-01-01',
+    });
+    renderApp(services);
+    for (const id of [momId, kidId]) {
+      const section = await screen.findByTestId(`person-results-${id}`);
+      const cards = within(section).getAllByTestId(/^(pr|citizenship|oas)-card-/);
+      expect(cards.map((card) => card.getAttribute('data-testid'))).toEqual([
+        `pr-card-${id}`,
+        `citizenship-card-${id}`,
+        `oas-card-${id}`,
+      ]);
+    }
+  });
+
+  it('shows only the selected person’s OAS card when one person is chosen', async () => {
+    const services = await createTestServices();
+    const momId = await seedPerson(services, MOM);
+    const kidId = await seedPerson(services, {
+      nickname: 'Test Kid',
+      trackingStartDate: '2024-01-01',
+    });
+    const { user } = renderApp(services);
+    expect(await screen.findAllByTestId(/^oas-card-/)).toHaveLength(2);
+    await user.selectOptions(screen.getByTestId('person-switcher-select'), kidId);
+    await waitFor(() => expect(screen.getAllByTestId(/^oas-card-/)).toHaveLength(1));
+    expect(screen.getByTestId(`oas-card-${kidId}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`oas-card-${momId}`)).not.toBeInTheDocument();
+  });
+});

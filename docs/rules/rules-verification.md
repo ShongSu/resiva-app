@@ -50,6 +50,19 @@
 | CA_PR_RESIDENCY | 待核实 | | | https://laws-lois.justice.gc.ca/eng/acts/I-2.5/section-28.html<br>https://www.canada.ca/en/immigration-refugees-citizenship/services/application/application-forms-guides/guide-5445-applying-permanent-resident-card-card-first-application-replacement-renewal-change-gender-identifier.html<br>https://www.canada.ca/en/immigration-refugees-citizenship/services/application/application-forms-guides/imm5444.html<br>https://www.canada.ca/en/immigration-refugees-citizenship/services/permanent-residents/status.html | |
 | CA_CITIZENSHIP_PRESENCE | 待核实 | | | https://www.canada.ca/en/immigration-refugees-citizenship/services/canadian-citizenship/adult-minor/who.html<br>https://eservices.cic.gc.ca/rescalc/redir.do?redir=faq<br>https://ircc.canada.ca/english/pdf/kits/citizen/CIT0407E-2.pdf | |
 
+## OAS 居住年限参考统计
+
+OAS 卡片只是居住年限的参考统计，不判断是否有资格领取养老金。居住（residence）和在场（presence）是两回事：这里按 18 岁之后的生日年统计，一个生日年里有一次超过 183 天的离境就不计入，和 PR、入籍的天数口径不同。门槛为 10 年、20 年、40 年（`oasResidence.ts` 里的常量）。
+
+| 编号 | 来源 | 适用规则 |
+| --- | --- | --- |
+| S7 | Service Canada，OAS 资格页：https://www.canada.ca/en/services/benefits/publicpensions/old-age-security/eligibility.html | OAS 门槛 10 / 20 / 40 年 |
+| S8 | 《老年保障条例》第 21 条：https://laws-lois.justice.gc.ca/eng/regulations/C.R.C.%2C_c._1246/section-21.html | 长时间离境（183 天）的处理 |
+
+| 规则 | 状态 | 核对日期 | 核对结果 |
+| --- | --- | --- | --- |
+| OAS 居住年限统计（统计版本 0.1.0） | 待对照原文核对 | | |
+
 ## 核对流程
 
 1. 逐条打开对应的官方来源，对照"当前口径"。

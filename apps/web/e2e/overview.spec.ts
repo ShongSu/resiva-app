@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import {
+  addBirthDateViaUi,
   addDocumentViaUi,
   citizenshipCard,
   completeOnboarding,
@@ -11,6 +12,7 @@ import {
   fillDate,
   LATER_OTHER,
   MOM,
+  MOM_BIRTH_DATE,
   openSection,
   prCard,
   SOON_PR_CARD,
@@ -73,6 +75,26 @@ test.describe('overview', () => {
     await expect(page.getByTestId('calculation-date-summary')).toContainText(
       'Calculated to Dec 20, 2026',
     );
+  });
+
+  test('a birth date adds the OAS card with the counted years, and 360 px has no horizontal scroll', async ({
+    page,
+  }) => {
+    await completeOnboarding(page);
+    // 没有出生日期：OAS 卡片提示补充，并链接到编辑页。
+    const card = page.locator('[data-testid^="oas-card-"]').first();
+    await expect(card.getByTestId('oas-missing-birth')).toBeVisible();
+
+    await addBirthDateViaUi(page, MOM_BIRTH_DATE);
+    await expect(card.getByTestId('oas-missing-birth')).toHaveCount(0);
+    await expect(card.getByTestId('oas-counted-years')).toContainText(/\d+ years? counted/);
+    await expect(card.getByTestId('oas-reference')).toBeVisible();
+    await expectNoSeriousA11yIssues(page, 'overview with the OAS card');
+    await expectLayout(page, 'overview with the OAS card');
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect(card.getByTestId('oas-counted-years')).toBeVisible();
+    await expectNoHorizontalScroll(page, 'overview with the OAS card at 360 px');
   });
 
   test('the explanation panel opens, and still shows the rule version, source and review date offline', async ({

@@ -75,6 +75,32 @@ describe('FamilyPage and PersonForm', () => {
     ]);
   });
 
+  it('shows the birth date field on the new-person page, saves it and shows it on the detail page', async () => {
+    const services = await createTestServices();
+    await services.settings.update({ onboardingCompleted: true });
+    const { user } = renderApp(services, { path: '/family/new' });
+    await user.type(await screen.findByTestId('person-form-nickname-input'), 'Test Kid');
+    await user.type(screen.getByTestId('person-form-tracking-start-input'), '2025-01-01');
+    await user.type(screen.getByTestId('person-form-birth-input'), '2000-06-15');
+    await user.click(screen.getByTestId('person-form-save-button'));
+    expect(await screen.findByTestId('coverage-section')).toBeInTheDocument();
+    expect(await screen.findByTestId('person-form-birth-input')).toHaveValue('2000-06-15');
+    const [kid] = await services.facts.listPeople();
+    expect(kid?.birthDate).toBe('2000-06-15');
+  });
+
+  it('shows an error for a future birth date on the new-person page and saves nothing', async () => {
+    const services = await createTestServices();
+    await services.settings.update({ onboardingCompleted: true });
+    const { user } = renderApp(services, { path: '/family/new' });
+    await user.type(await screen.findByTestId('person-form-nickname-input'), 'Test Kid');
+    await user.type(screen.getByTestId('person-form-tracking-start-input'), '2025-01-01');
+    await user.type(screen.getByTestId('person-form-birth-input'), '2027-01-01');
+    await user.click(screen.getByTestId('person-form-save-button'));
+    expect(await screen.findByTestId('person-form-birth-error')).toBeInTheDocument();
+    expect(await services.facts.listPeople()).toHaveLength(0);
+  });
+
   it('shows a field error for a too-long nickname and saves nothing', async () => {
     const services = await createTestServices();
     await services.settings.update({ onboardingCompleted: true });

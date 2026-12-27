@@ -14,6 +14,23 @@ export {
   formatHalfDays,
   isManualReview,
 } from './citizenshipResidency';
+export {
+  evaluateOasResidence,
+  OAS_FORTY_YEARS,
+  OAS_LONG_ABSENCE_DAYS,
+  OAS_SOURCE_LINKS,
+  OAS_STAT_VERSION,
+  OAS_TEN_YEARS,
+  OAS_TWENTY_YEARS,
+  type LongAbsence,
+  type OasBirthdayYear,
+  type OasBirthdayYearOutcome,
+  type OasComputedResult,
+  type OasMissingBirthDateResult,
+  type OasResidenceInput,
+  type OasResidenceResult,
+  type OasUnderEighteenResult,
+} from './oasResidence';
 export { decide, type DecideInput } from './decide';
 export {
   comparePlan,

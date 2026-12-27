@@ -30,6 +30,7 @@ export interface SeedPerson {
   readonly nickname: string;
   readonly trackingStartDate: string;
   readonly prStartDate?: string;
+  readonly birthDate?: string;
   readonly coverage?: boolean;
   readonly trips?: ReadonlyArray<readonly [departure: string, returned: string]>;
 }
@@ -41,6 +42,7 @@ export async function seedPerson(services: StorageServices, seed: SeedPerson): P
       nickname: seed.nickname,
       homeCountry: 'CA',
       trackingStartDate: seed.trackingStartDate,
+      ...(seed.birthDate ? { birthDate: seed.birthDate } : {}),
     },
     ...(seed.prStartDate ? { prStartDate: seed.prStartDate } : {}),
     coverageFromTrackingStart: seed.coverage ?? false,

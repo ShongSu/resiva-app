@@ -1,5 +1,7 @@
 import {
+  addBirthDateViaUi,
   completeOnboarding,
+  MOM_BIRTH_DATE,
   expect,
   expectNoSeriousA11yIssues,
   MOM_TRIP,
@@ -45,6 +47,14 @@ test.describe('accessibility', () => {
     await openSection(page, 'settings');
     await expect(page.getByTestId('settings-persistence-status')).not.toHaveText(/Loading/);
     await expectNoSeriousA11yIssues(page, 'settings');
+  });
+
+  test('the overview with the OAS card has no serious or critical axe issues', async ({ page }) => {
+    await completeOnboarding(page);
+    await addBirthDateViaUi(page, MOM_BIRTH_DATE);
+    const card = page.locator('[data-testid^="oas-card-"]').first();
+    await expect(card.getByTestId('oas-counted-years')).toBeVisible();
+    await expectNoSeriousA11yIssues(page, 'overview with the OAS card');
   });
 
   test('the Chinese interface in dark theme has no serious or critical axe issues', async ({

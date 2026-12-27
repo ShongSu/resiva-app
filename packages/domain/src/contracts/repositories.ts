@@ -40,6 +40,7 @@ export interface HouseholdFactsRepository {
   createPersonWithInitialFacts(
     input: CreatePersonWithInitialFactsInput,
   ): Promise<Result<PersonProfile>>;
+  /** 整份替换：必须提交完整资料，没带的选填字段（包括出生日期）会被删除（BR1.2）。 */
   updatePerson(id: Id, input: PersonInput): Promise<Result<PersonProfile>>;
   listPeople(options?: { includeArchived?: boolean }): Promise<PersonProfile[]>;
 

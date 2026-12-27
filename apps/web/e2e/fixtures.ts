@@ -305,6 +305,20 @@ export async function addDocumentViaUi(
   ).toBeVisible();
 }
 
+/** 虚构的出生日期：到固定的"今天"（2026-12-21）已满 18 岁，OAS 卡片显示统计结果。 */
+export const MOM_BIRTH_DATE = '1990-06-15';
+
+/** 在人员详情页给 Test Mom 填出生日期并保存，然后回到总览，OAS 卡片显示已计算的结果。 */
+export async function addBirthDateViaUi(page: Page, birthDate: string): Promise<void> {
+  await openSection(page, 'family');
+  await page.getByTestId('person-list-link').filter({ hasText: MOM.nickname }).click();
+  await expect(page.getByTestId('person-form')).toBeVisible();
+  await fillDate(page, 'person-form-birth', birthDate);
+  await page.getByTestId('person-form-save-button').click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await openSection(page, 'overview');
+}
+
 /** 页面没有横向滚动（NFR4，360 px 窄屏）。 */
 export async function expectNoHorizontalScroll(page: Page, label: string): Promise<void> {
   const overflow = await page.evaluate(() => ({

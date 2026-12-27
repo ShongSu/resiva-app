@@ -424,6 +424,41 @@
     "emptyTitle": "Add a family member first",
     "addPerson": "Add person"
   },
+  "oas": {
+    "title": "OAS years of residence (reference)",
+    "status": {
+      "computed": "Calculated",
+      "missing-birth-date": "Birth date needed",
+      "under-eighteen": "Not started yet"
+    },
+    "missingBirth": "Add a birth date to see this calculation.",
+    "editBirth": "Edit birth date",
+    "editBirthAria": "Edit birth date: {{person}}",
+    "underEighteen": "The calculation starts at age 18, on {{date}}.",
+    "countedYears_one": "{{count}} year counted",
+    "countedYears_other": "{{count}} years counted",
+    "gap_one": "{{count}} year short of {{target}} years",
+    "gap_other": "{{count}} years short of {{target}} years",
+    "gapReached": "{{target}} years: reached",
+    "fortieths": "Reference ratio: {{years}}/40 of a full pension (reference only)",
+    "currentYear_one": "Confirmed in Canada this birthday year: {{count}} day",
+    "currentYear_other": "Confirmed in Canada this birthday year: {{count}} days",
+    "incompleteYears_one": "{{count}} birthday year is not counted because the records are incomplete. Adding records for it may raise the count.",
+    "incompleteYears_other": "{{count}} birthday years are not counted because the records are incomplete. Adding records for them may raise the count.",
+    "longAbsenceYears_one": "{{count}} birthday year is not counted because of a long absence (more than 183 days).",
+    "longAbsenceYears_other": "{{count}} birthday years are not counted because of long absences (more than 183 days).",
+    "notes": {
+      "title": "About this number",
+      "reference": "This is a rough reference based on the days you recorded in Canada. It is not an official decision.",
+      "residence": "OAS looks at years of residence in Canada, which is not the same as days present in Canada. Here a birthday year counts only when your records cover the whole year and you had no absence of more than 183 days.",
+      "agreements": "Social security agreements between Canada and other countries can change how years are counted. This card does not include them.",
+      "thresholds": "The usual thresholds are 10 years of residence in Canada, 20 years if you live outside Canada, and 40 years for a full pension. Check the official information for your own situation."
+    },
+    "links": {
+      "service": "OAS information from Service Canada",
+      "regulation": "Old Age Security Regulations, section 21"
+    }
+  },
   "result": {
     "ruleName": "PR residency obligation",
     "statusLabel": "Status: {{status}}",
