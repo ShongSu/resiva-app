@@ -1,7 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import {
+  addDays,
+  countDaysInclusive,
   isTripCountryCode,
   type Id,
+  type IsoDate,
   type PersonProfile,
   type Trip,
   type TripListItem,
@@ -34,6 +37,41 @@ export function expandRows(items: ReadonlyArray<TripListItem>): TripRow[] {
         b.participation.departureDate.localeCompare(a.participation.departureDate) ||
         a.key.localeCompare(b.key),
     );
+}
+
+export interface FullDaysTotal {
+  /** 所列各行整天在外天数之和（多个人时按人分别计算后相加）。 */
+  readonly days: number;
+  /** 列表里有几个不同的人。 */
+  readonly people: number;
+  /** 进行中（还没回来）的行数；这些行算到 knownThrough 为止。 */
+  readonly ongoing: number;
+}
+
+/**
+ * 出行列表底部的"整天在外合计"：对当前列出的每一行（一个人的一次出行），
+ * 整天在外的日子是离开日期之后到返回日期之前（不含这两天，与 countFullDaysAbroad 相同）；
+ * 进行中的出行算到 knownThrough（今天的前一天）。有时间范围时只计范围内的日子。
+ */
+export function sumFullDaysAbroad(
+  rows: ReadonlyArray<TripRow>,
+  knownThrough: IsoDate,
+  period?: { readonly from?: IsoDate; readonly to?: IsoDate },
+): FullDaysTotal {
+  let days = 0;
+  let ongoing = 0;
+  const people = new Set<Id>();
+  for (const { participation } of rows) {
+    people.add(participation.profileId);
+    if (participation.returnDate === null) ongoing += 1;
+    let start = addDays(participation.departureDate, 1);
+    let end =
+      participation.returnDate === null ? knownThrough : addDays(participation.returnDate, -1);
+    if (period?.from && start < period.from) start = period.from;
+    if (period?.to && end > period.to) end = period.to;
+    days += countDaysInclusive(start, end);
+  }
+  return { days, people: people.size, ongoing };
 }
 
 /** 国家代码按语言显示名称；旧数据里的自由文本原样显示。 */

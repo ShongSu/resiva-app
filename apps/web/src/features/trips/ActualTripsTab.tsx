@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
 import type { Id, TripChangeScope } from '@resiva/domain';
 import { Button } from '@resiva/ui';
-import { useCurrentPerson } from '../../app/AppContext';
+import { addDays } from '@resiva/domain';
+import { useApp, useCurrentPerson } from '../../app/AppContext';
 import { TABLE_QUERY, useMediaQuery } from '../../lib/useMediaQuery';
 import { useLanguage } from '../../lib/useLanguage';
 import { ImportCsvButton } from '../import/ImportCsvButton';
@@ -20,7 +21,13 @@ import { TripForm, type EditingTrip } from './TripForm';
 import { TripScopeDialog } from './TripScopeDialog';
 import { TripSearchBox } from './TripSearchBox';
 import { TripTable } from './TripTable';
-import { expandRows, tripMatchesSearch, useTripLabels, type TripRow } from './tripRows';
+import {
+  expandRows,
+  sumFullDaysAbroad,
+  tripMatchesSearch,
+  useTripLabels,
+  type TripRow,
+} from './tripRows';
 import { useTripList } from './useTripList';
 
 function EmptyState({ filtered, onClear }: { filtered: boolean; onClear: () => void }) {
@@ -32,6 +39,37 @@ function EmptyState({ filtered, onClear }: { filtered: boolean; onClear: () => v
         <Button variant="outline" data-testid="trip-empty-clear-button" onClick={onClear}>
           {t('trips.clearFilters')}
         </Button>
+      ) : null}
+    </div>
+  );
+}
+
+/** 列表底部的合计：按当前筛选和搜索列出的行，整天在外天数之和。 */
+function FullDaysTotalLine({
+  rows,
+  period,
+}: {
+  rows: ReadonlyArray<TripRow>;
+  period: { from?: string; to?: string } | undefined;
+}) {
+  const { t } = useTranslation();
+  const { date } = useTripLabels();
+  const { today } = useApp();
+  const knownThrough = addDays(today(), -1);
+  const total = sumFullDaysAbroad(rows, knownThrough, period);
+  return (
+    <div className="grid gap-1 border-t border-border pt-3" data-testid="trip-full-days-total">
+      <p className="font-semibold" data-testid="trip-full-days-total-value">
+        {t('trips.fullDaysTotal', { count: total.days })}
+        {total.people > 1 ? t('trips.fullDaysTotalPeople', { people: total.people }) : null}
+      </p>
+      {period ? (
+        <p className="text-sm text-muted-foreground">{t('trips.fullDaysTotalPeriod')}</p>
+      ) : null}
+      {total.ongoing > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {t('trips.fullDaysTotalOngoing', { date: date(knownThrough) })}
+        </p>
       ) : null}
     </div>
   );
@@ -172,6 +210,7 @@ export function ActualTripsTab({
           ) : (
             <TripCardList rows={rows} {...handlers} />
           )}
+          <FullDaysTotalLine rows={rows} period={shownFilter.period} />
         </>
       )}
       {person ? (
