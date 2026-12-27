@@ -1,0 +1,26 @@
+{
+  "stage": "domain-design",
+  "upstream_ids": ["FR1.1","FR1.2","FR1.3","FR2.1","FR2.2","FR2.3","FR3.1","FR3.2","FR3.3","FR4.1","FR4.2","FR4.3","FR4.4","FR4.5","FR4.6","FR4.7","FR5.1","FR6.1","FR6.2","FR6.3"],
+  "coverage": [
+    { "id": "FR1.1", "status": "OK", "target": "PersonForm" },
+    { "id": "FR1.2", "status": "OK", "target": "HouseholdFacts" },
+    { "id": "FR1.3", "status": "OK", "target": "PersonForm" },
+    { "id": "FR2.1", "status": "OK", "target": "OasResidenceEvaluator" },
+    { "id": "FR2.2", "status": "OK", "target": "OasBirthdayYear" },
+    { "id": "FR2.3", "status": "OK", "target": "OasResidenceEvaluator" },
+    { "id": "FR3.1", "status": "OK", "target": "OasResidenceEvaluator" },
+    { "id": "FR3.2", "status": "OK", "target": "OasResidenceEvaluator" },
+    { "id": "FR3.3", "status": "OK", "target": "LongAbsence" },
+    { "id": "FR4.1", "status": "OK", "target": "OasResultCard" },
+    { "id": "FR4.2", "status": "OK", "target": "OasResultCard" },
+    { "id": "FR4.3", "status": "OK", "target": "OasResultCard" },
+    { "id": "FR4.4", "status": "OK", "target": "OasResidenceResult" },
+    { "id": "FR4.5", "status": "OK", "target": "OasResidenceResult" },
+    { "id": "FR4.6", "status": "OK", "target": "OasResultCard" },
+    { "id": "FR4.7", "status": "OK", "target": "OasResultCard" },
+    { "id": "FR5.1", "status": "OK", "target": "CalculationProvider" },
+    { "id": "FR6.1", "status": "OK", "target": "HouseholdFacts" },
+    { "id": "FR6.2", "status": "OK", "target": "BackupService" },
+    { "id": "FR6.3", "status": "OK", "target": "BackupService" }
+  ]
+}

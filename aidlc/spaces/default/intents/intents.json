@@ -6,5 +6,13 @@
     "scope": "mvp",
     "status": "complete",
     "request": "c2f7dd3f"
+  },
+  {
+    "uuid": "01a2b865-c74b-79cb-9759-49eeb0c3da0d",
+    "slug": "oas-residence",
+    "dirName": "261227-oas-residence",
+    "scope": "refactor",
+    "status": "complete",
+    "request": "50bac665"
   }
 ]
