@@ -1,82 +1,53 @@
 # API Documentation
 
-本系统没有网络 API，没有后端，没有 HTTP 端点。下面是内部接口面。
+本系统没有网络 API，没有后端，没有 HTTP 端点。下面是内部接口面，只记录签名和约定；文件位置的总览见 `code-structure.md`。
 
 ## 1. 数据契约（`packages/domain/src/contracts/`）
 
-### PersonProfile（`entities.ts`）
+- `PersonProfile`（`entities.ts`）：`id`、`householdId`、`nickname`、`homeCountry`（只有 `CA`）、`trackingStartDate`、`birthDate?`、`displayColor?`、`nationality?`、`notes?`、`archived`、`createdAt`、`updatedAt`。`validatePersonInput` 对 `birthDate` 只检查合法日期且不晚于今天。
+- `StatusPeriod`：`{ id, profileId, country, statusType, startDate, endDate|null, certainty?, notes? }`。`STATUS_TYPES` 有五个值，保存时同一人区间不能重叠（`STATUS_OVERLAP`）。
+- `DocumentMetadata`：`{ id, profileId, documentType, expiryDate, nickname? }`，输入 `DocumentInputSchema`，校验 `validateDocumentInput`。
+- `PersonFactsSnapshot`（`inputs.ts`）：`profile`、`statusPeriods`、`coveragePeriods`、`participations`、`ruleExceptions`、`exclusionPeriods`、`documents`。`EvaluationInputSchema` 嵌入整个快照。
+- `DeletePersonSummary`（`inputs.ts`）：删除预览和结果的计数。
 
-字段：`id`、`householdId`、`nickname`、`homeCountry`（只能是 `CA`）、`trackingStartDate`、`birthDate?`（`IsoDateSchema`，第 49 行）、`displayColor?`、`nationality?`、`notes?`、`archived`、`createdAt`、`updatedAt`。
+## 2. 备份契约（`contracts/backup.ts`）
 
-### PersonInput（`inputs.ts`）
+- `BACKUP_TABLE_NAMES`：13 项。`BACKUP_ROW_SCHEMAS`：13 个 strict 行结构。
+- `BackupTables`、`RawBackupTables`、`BackupDataSchema`（`.strict()`，`data` 有 `household` 加另外 12 个键）、`RestorePointDataSchema`（`tables` 也是 strict 的 13 个键）。
+- 信封：`{ format: 'resiva-backup', schemaVersion, exportedAt, appVersion, encrypted: false, data }`，上限 50 MB。
+- `BackupCounts` 只含 `people`、`trips`、`plannedTrips`（`RestorePointSchema.counts` 同样如此）。
+- 当前 `SCHEMA_VERSION` 是 4；本地库 15 张表，13 张数据表加 `restorePoints`、`restorePointData`。
 
-`birthDate: z.string().optional()`（第 30 行）。`validation.ts`（第 126 行）按选填日期校验：合法日期且不晚于今天；空字符串在 `normalizePerson` 中被去掉。
+## 3. 仓库接口（`contracts/repositories.ts`）
 
-### PersonFactsSnapshot（`inputs.ts`）
+- `HouseholdFactsRepository`（约 24 个方法）：人员的创建、更新、列表、归档、`previewDeletePerson`、`deletePerson`、`getPersonSnapshot(profileId)`；状态、覆盖区间、特殊记录和证件的保存；出行 `saveTrip`、`previewTripChange`、`applyTripChange`、`listTrips`。
+  - `deleteSpecialRecord(kind, id)` 的 `SPECIAL_RECORD_KINDS` 只有 `rule-exception`、`exclusion-period`、`document`。
+  - `listDocumentsForProfiles(profileIds)`：一次 `anyOf` 批量读，坏行跳过并返回 `skipped` 计数。
+  - `updatePerson(id, input)` 整份替换，没带的选填字段被删。
+- `SettingsRepository`：`get`、`update`。`settings.documentReminderDays` 取 90、180、365，缺省 180。
+- `DataTransaction`：`importTrips`、`exportBackup`、`countUnreadableRows`、`replaceAll`、`resetAll`、`listRestorePoints`、`getRestorePoint`。
+- `PlannerRepository`：`contracts/planner.ts`，本次没有细读。
 
-`profile` + `statusPeriods` + `coveragePeriods` + `participations` + `ruleExceptions` + `exclusionPeriods` + `documents`。快照带完整 `profile`，引擎可直接读 `snapshot.profile.birthDate`。
+## 4. 事件（`contracts/events.ts`）
 
-### EvaluationInput 与结果
+`DataChangeBus` 提供 `subscribe` 和 `publish`。`DATA_CHANGE_KINDS` 共 10 种：`person`、`status`、`coverage`、`special`、`document`、`trip`、`planned`、`settings`、`restore`、`reset`。各订阅者订阅了哪些见 `architecture.md` 的 Data Flow。
 
-- `EvaluationInput`：`snapshot`、`evaluationDate`、`knownThrough?`、`ruleVersion?`、`options?`（`citizenshipSafetyMarginDays`、`projection`、`planned`）。
-- `RuleId`：`CA_PR_RESIDENCY`、`CA_CITIZENSHIP_PRESENCE`（常量 `RULE_IDS`）。
-- `EvaluationStatus`：八个值。`RuleEvaluation` 没有 `isEligible` 类字段，常量 `FORBIDDEN_RESULT_FIELDS` 记录禁用字段。
+## 5. 引擎入口（`engine/index.ts`）
 
-### 备份信封（`backup.ts`）
+- 规则：`evaluatePrResidency`、`evaluateCitizenshipResidency`，输入 `EvaluationInput`。
+- OAS：`evaluateOasResidence(input: OasResidenceInput)`，输入 `{ snapshot, evaluationDate, knownThrough }`，返回 `Result<OasResidenceResult>`。结果有三种 `state`：`missing-birth-date`、`under-eighteen`、`computed`。常量 `OAS_TEN_YEARS`（10）、`OAS_TWENTY_YEARS`（20）、`OAS_FORTY_YEARS`（40）、`OAS_LONG_ABSENCE_DAYS`（183）、`OAS_STAT_VERSION`（`0.1.0`）、`OAS_SOURCE_LINKS`。
+- 日与扫描：`normalizeDays`、`scanWindow`（规则参数 `ScanRule`）、`decide`、`summarizeDays`、`clipPlannedToFuture`。
+- 规划与报告：`comparePlan`、`planScenario`、`preparePlan`、`buildReportFacts`。
+- 其他：`listRuleDefinitions`、`sourceRefs`、`isOfficialUrl`、`isBackupReminderDue`、出行计划函数（`planTripChange` 等）。
 
-`{ format: 'resiva-backup', schemaVersion, exportedAt, appVersion, encrypted: false, data }`。`data` 含 `household`、`people` 等 13 个键。上限 50 MB、200 条计划、最多 20 条问题。`PersonProfileStrictSchema = PersonProfileSchema.strict()`。
+## 6. 持久化接口（`packages/persistence/src/`）
 
-## 2. 仓库接口（`contracts/repositories.ts`）
+- `createStorageServices` 返回 `facts`、`settings`、`planner`、`dataTransaction`、`bus`。
+- 备份检查（`backup/checkBackup.ts`）：`parseBackupText`、`parseBackupValue`（版本高于当前返回 `NEWER_BACKUP_VERSION`）、`prepareBackup`、`validateRows`、`checkRelations`、`finishBackupCheck`、`checkBackupSync`、`checkBackupValue`。
+- 升级：`migrateTables(tables, fromVersion)`，`MIN_BACKUP_SCHEMA_VERSION = 2`。
+- 导出：`toBackupPayload`，逐行校验，剔除损坏行并累计 `droppedCount`。
+- 迁移常量：`MIGRATION_V4` 等由 `index.ts` 导出，`SCHEMA_VERSION` 由 `MIGRATIONS` 数组最大版本得出。
 
-### HouseholdFactsRepository（约 24 个方法）
+## 7. React 层（`apps/web/src/app/CalculationProvider.tsx`）
 
-- 人员：`createPerson`、`createPersonWithInitialFacts`、`updatePerson(id, input)`、`listPeople({ includeArchived })`、`setArchived`、`previewDeletePerson`、`deletePerson`、`getPersonSnapshot(profileId)`。
-- 另有：状态区间、覆盖区间、特殊记录、证件批量读取；出行 `saveTrip`、`previewTripChange`、`applyTripChange`、`listTrips`。
-- 注意：`updatePerson` 用传入的 `PersonInput` 重建行，只保留旧的 `displayColor`、`archived`、`createdAt`、`householdId`、`id`；`birthDate`、`nationality`、`notes` 取决于入参。
-
-### SettingsRepository
-
-`get`、`update`。
-
-### DataTransaction（`contracts/backup.ts`）
-
-`importTrips`、`exportBackup`、`countUnreadableRows`、`replaceAll`、`resetAll`、`listRestorePoints`、`getRestorePoint`。
-
-### PlannerRepository
-
-`contracts/planner.ts`，本次只浏览，没有细读。
-
-### DataChangeBus（`contracts/events.ts`）
-
-`subscribe`、`publish`。事件种类：`person`、`status`、`coverage`、`special`、`document`、`trip`、`planned`、`settings`、`restore`、`reset`。
-
-## 3. 计算引擎入口（`packages/domain/src/engine/index.ts`）
-
-- 规则：`evaluatePrResidency`、`evaluateCitizenshipResidency`，输入 `EvaluationInput`，返回 `Result<RuleEvaluation>`。
-- 日与扫描：`normalizeDays(snapshot, range, planned?, { knownThrough? })` 返回逐日 `DailyStatus`（`state`、`qualifyingStatus`）；`scanWindow`（规则参数仅 `'pr' | 'citizenship'`，以身份区间为前提）；`decide`；`summarizeDays`；`clipPlannedToFuture`。
-- 规划与报告：`comparePlan`、`planScenario` 等、`buildReportFacts`。
-- 元数据：`listRuleDefinitions`、`sourceRefs`、`isOfficialUrl`。
-- 在各自文件导出、未从 `engine/index.ts` 再导出：`DayClassifier`、`abroadIntervals`、`coverageIntervals`、`statusIntervals`、`mergeIntervals`、`IntervalCursor`（要求按天递增调用）。
-- `DayClassifier.stateOf(day)`：见 `architecture.md` 的日分类优先级。只有 `completenessAttested: true` 的覆盖区间才算数。
-
-## 4. 日历工具（`calendar/calendar.ts`）
-
-`toDayNumber`、`fromDayNumber`、`addDays`、`daysBetween`、`countDaysInclusive`、`compareIsoDate`、`sameDayYearsBefore`、`sameDayYearsAfter`（2 月 29 日在非闰年取 3 月 1 日）。
-
-## 5. 持久化接口（`packages/persistence/src/`）
-
-- `createStorageServices` 返回 `{ facts, settings, planner, dataTransaction, bus }`（`index.ts`）。
-- 备份检查（`backup/checkBackup.ts`）：`parseBackupText`、`parseBackupValue`、`prepareBackup`、`validateRows`、`checkRelations`、`finishBackupCheck`、`checkBackupSync`、`checkBackupValue`、`findConflicts`。
-- 升级：`migrateTables(tables, fromVersion)`（`migrations/backup.ts`），常量 `MIN_BACKUP_SCHEMA_VERSION = 2`；`parseBackupValue` 对高于当前的版本返回 `NEWER_BACKUP_VERSION`，`useRestoreCheck.ts` 对低于最小版本报 `UNSUPPORTED_VERSION`。
-- 导出：`toBackupPayload`（`backup/payload.ts`），逐行校验，剔除损坏行并计数 `droppedCount`。
-- 恢复点：`snapshotToRestorePoint`、`loadRestorePointTables`（`dataTransaction.ts`）。
-
-## 6. i18n（`packages/i18n/src/index.ts`）
-
-`createI18n`、`switchLanguage`、`loadLanguage`、`formatDisplayDate`（固定 UTC）、`formatDays`（整数不带小数，半天显示一位小数）、`formatPeriod`、`formatCountryName`。英文键带 `_one/_other` 复数后缀，中文没有。已有键包括 `family.birthDate`、`result.cardTitle.pr|citizenship`、`result.state.*`、`result.countedDays`、`result.notOfficial`、`explanation.*`。
-
-## 7. React 层 API（`apps/web/src/app/`）
-
-- `CalculationProvider`：`useRuleEvaluation`，缓存策略见 `architecture.md`。
-- `RuleResultCard`：`kind: 'pr' | 'citizenship'`，`CardStateKey`、`STATE_ICONS`、`result.cardTitle.<kind>` 均按这两种写死。
-- `PersonResultSection`：入参 `person: PersonProfile`、`evaluationDate`、`knownThrough`。
+`useRuleEvaluation`、`usePrEvaluation`、`useCitizenshipEvaluation`、`useOasResidence`、`useComputeReport`，缓存键函数 `cacheKey`、`oasCacheKey`。

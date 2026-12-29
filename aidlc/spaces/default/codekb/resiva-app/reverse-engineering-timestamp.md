@@ -3,17 +3,18 @@
 ## Run Record
 
 - Date: 2026-12-27
-- Commit: b83ba131f7d2260497868e9f9a297556d8844561
-- Intent: oas-residence
+- Commit: a34e0db9fa9dfaf04126ddfde78b47ff9c5c300d
 - Depth: Standard
+- Run type: full rescan，九个文件整体替换；上一次扫描只当线索，事实都已对照当前源码核对。
+- 没有运行测试、构建或程序。
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: full
-intent: oas-residence
-fingerprint: f8e596800df91c33c7a06e967e53b8e68734c7b1
+intent: application-timeline
+fingerprint: 47136281ad141272d4ae0c15568f1c319d1d8aeb
 analyzed:
   paths:
     - ./
@@ -28,6 +29,12 @@ analyzed:
     - scripts
 shallow:
   paths:
+    - packages/persistence/test/
+    - packages/domain/test/
+    - packages/i18n/
+    - packages/ui/src/
+    - packages/domain/src/calendar/
+    - packages/domain/src/import/
     - apps/web/src/features/backup/
     - apps/web/src/features/calendar/
     - apps/web/src/features/import/
@@ -37,12 +44,12 @@ shallow:
     - apps/web/src/features/reports/
     - apps/web/src/features/settings/
     - apps/web/src/features/trips/
+    - apps/web/src/features/people/
     - apps/web/src/lib/
     - apps/web/src/components/
+    - apps/web/src/test/
     - apps/web/e2e/
     - apps/web/perf/
-    - packages/domain/src/import/
-    - packages/ui/src/
     - scripts/
     - docs/
 ```

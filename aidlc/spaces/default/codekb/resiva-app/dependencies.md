@@ -11,12 +11,12 @@ flowchart LR
   persistence --> domain
   ui --> domain
   ui --> i18n
-  fixtures["@resiva/test-fixtures"] -.只用类型.-> domain
+  fixtures["@resiva/test-fixtures"] -.types only.-> domain
 ```
 
-文字回退：`web` 依赖 `domain`、`persistence`、`i18n`、`ui`；`persistence` 依赖 `domain`；`ui` 依赖 `domain` 和 `i18n`；`test-fixtures` 只引用 `domain` 的类型；`domain` 不依赖其他内部包。各包以 `exports: ./src/index.ts` 暴露源码，没有包级构建。
+文字回退：`web` 依赖 `domain`、`persistence`、`i18n`、`ui`，开发时另依赖 `test-fixtures`；`persistence` 依赖 `domain`；`ui` 依赖 `domain` 和 `i18n`；`test-fixtures` 只引用 `domain` 的类型；`domain` 的开发依赖里有 `test-fixtures`，运行时不依赖其他内部包。
 
-方向由 ESLint 强制（见 `code-quality-assessment.md`）：`domain` 不能引用 UI、存储、React、Dexie、Capacitor；`apps/web` 不能直接引用 `dexie`。
+各包以 `exports: ./src/index.ts` 暴露源码。方向由 ESLint 强制（见 `code-quality-assessment.md`）。
 
 ## 外部运行时依赖（按使用位置）
 
@@ -24,22 +24,23 @@ flowchart LR
 |---|---|
 | `zod` | `domain`、`persistence` |
 | `dexie` | `persistence`（仅此处） |
-| `react`、`react-dom`、`react-router` | `web`、`ui` |
-| `i18next`、`react-i18next` | `i18n`、`web` |
-| `@radix-ui/*`、`class-variance-authority`、`clsx`、`tailwind-merge`、`lucide-react` | `ui`、`web` |
+| `react`、`react-dom` | `web`、`ui` |
+| `react-router` | `web` |
+| `i18next` | `i18n`、`ui`、`web` |
+| `react-i18next` | `ui`、`web` |
+| `@radix-ui/*`、`class-variance-authority`、`clsx`、`tailwind-merge` | `ui` |
+| `lucide-react` | `ui`、`web` |
 
 版本见 `technology-stack.md`。
 
-## 外部开发依赖
+## 开发依赖
 
-Vite 与插件、TypeScript、ESLint 系列、Prettier、Vitest 系列、Testing Library、`fake-indexeddb`、jsdom、Playwright、`@axe-core/playwright`、Tailwind 与 PostCSS。
+Vite 与插件、TypeScript、ESLint 系列、Prettier、Vitest 系列、Testing Library、`fake-indexeddb`、jsdom、Playwright、`@axe-core/playwright`、Tailwind 与 PostCSS 都在根或 `apps/web` 的 `devDependencies`。
 
 ## 供应链检查
 
-- `npm run audit:check` 对照 `docs/security/audit-exceptions.json` 检查审计例外。
-- `npm run licenses:check` 检查许可证；`apps/web/src/features/settings/about/licenses.generated.json` 由 `scripts/licenses.mjs` 生成。
-- CI 另跑全部依赖的 `npm audit`，只提示不失败。
+`npm run audit:check` 和 `npm run licenses:check` 在 `verify` 和 CI 里运行，由 `scripts/` 下的脚本实现。
 
 ## 外部服务
 
-无。没有网络调用的后端；官方链接只能经 `OfficialLink` 组件打开（ESLint 禁止直接写 `target="_blank"`）。
+无后端、无统计、无外部脚本。官方链接（例如 OAS 的两个来源链接 `OAS_SOURCE_LINKS`）经 `OfficialLink` 组件打开。

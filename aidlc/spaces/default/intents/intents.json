@@ -14,5 +14,13 @@
     "scope": "refactor",
     "status": "complete",
     "request": "50bac665"
+  },
+  {
+    "uuid": "01a2b91d-7364-7f18-b4b6-b8ff5e6c0727",
+    "slug": "application-timeline",
+    "dirName": "261227-application-timeline",
+    "scope": "security-patch",
+    "status": "complete",
+    "request": "5fc7c459"
   }
 ]
