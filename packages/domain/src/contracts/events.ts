@@ -10,6 +10,7 @@ export const DATA_CHANGE_KINDS = [
   'trip',
   'planned',
   'settings',
+  'application',
   'restore',
   'reset',
 ] as const;

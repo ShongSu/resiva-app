@@ -51,7 +51,7 @@ import { createTripWriteCore, type TripWriteCore } from './tripWrite';
  * 每张表一次 bulkAdd → 提交后才发 DataChanged。导入只新增记录；恢复点的写入和修剪在同一个事务里，
  * 任何抛出都让 Dexie 回滚整个事务（包括恢复点）。
  *
- * `replaceAll`、`resetAll`、`importTrips` 的事务都覆盖 15 张表（13 张数据表加两张恢复点表）。
+ * `replaceAll`、`resetAll`、`importTrips` 的事务都覆盖 16 张表（14 张数据表加两张恢复点表）。
  */
 
 export interface DataTransactionDeps {
@@ -358,7 +358,8 @@ export function createDataTransaction(deps: DataTransactionDeps): DataTransactio
         ]);
       }
       const summary = parseRow(RestorePointSchema, found.meta);
-      const tables = rawTablesOf(found.data.tables);
+      // 先按恢复点的版本升级，再检查外层结构（旧恢复点没有申请表）。
+      const tables = restorePointTablesOf(found.data.tables, summary.schemaVersion);
       if (tables === null) throw new StorageFailure('CORRUPT_DATA');
       return ok({ summary, tables });
     },
@@ -401,11 +402,10 @@ export function createDataTransaction(deps: DataTransactionDeps): DataTransactio
     const data = await db.restorePointData.get(id);
     if (meta === undefined || data === undefined) throw new RestoreInputError('NOT_FOUND');
     const summary = RestorePointSchema.safeParse(meta);
-    const tables = rawTablesOf(data.tables);
-    if (!summary.success || tables === null) throw new RestoreInputError('INVALID');
-    return summary.data.schemaVersion < SCHEMA_VERSION
-      ? migrateTables(tables, summary.data.schemaVersion)
-      : tables;
+    if (!summary.success) throw new RestoreInputError('INVALID');
+    const tables = restorePointTablesOf(data.tables, summary.data.schemaVersion);
+    if (tables === null) throw new RestoreInputError('INVALID');
+    return tables;
   }
 
   /** 每张数据表 `clear` 一次，再 `bulkAdd` 一次（空数组跳过）。 */
@@ -446,7 +446,21 @@ function idsOfRows(rows: ReadonlyArray<unknown>): Id[] {
   return ids;
 }
 
-/** 恢复点内容的外层结构：13 个键，每个是数组，每行是带字符串 `id` 的对象。 */
+/**
+ * 恢复点内容先升级再检查：版本低于当前版本的恢复点没有后来新增的表，
+ * 先补上空表（让外层结构检查通过），再调用升级步骤；版本不低于当前版本的原样检查。
+ */
+function restorePointTablesOf(value: unknown, version: number): RawBackupTables | null {
+  if (version >= SCHEMA_VERSION) return rawTablesOf(value);
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const base = rawTablesOf(
+    record['applications'] === undefined ? { ...record, applications: [] } : record,
+  );
+  return base === null ? null : migrateTables(base, version);
+}
+
+/** 恢复点内容的外层结构：14 个键，每个是数组，每行是带字符串 `id` 的对象。 */
 function rawTablesOf(value: unknown): RawBackupTables | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;

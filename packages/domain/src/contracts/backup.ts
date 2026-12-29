@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DateTimeSchema, IdSchema, type Id, type Result } from './common';
 import {
+  ApplicationSchema,
   CoveragePeriodSchema,
   DocumentMetadataSchema,
   ExclusionPeriodSchema,
@@ -14,6 +15,7 @@ import {
   StatusPeriodSchema,
   TripParticipationSchema,
   TripSchema,
+  type Application,
   type CoveragePeriod,
   type DocumentMetadata,
   type ExclusionPeriod,
@@ -69,6 +71,7 @@ export const BACKUP_TABLE_NAMES = [
   'plannedTrips',
   'plannedParticipations',
   'settings',
+  'applications',
 ] as const;
 export type BackupTableName = (typeof BACKUP_TABLE_NAMES)[number];
 
@@ -87,6 +90,8 @@ export const ScenarioStrictSchema = ScenarioSchema.strict();
 export const PlannedTripStrictSchema = PlannedTripSchema.strict();
 export const PlannedParticipationStrictSchema = PlannedParticipationSchema.strict();
 export const LocalSettingsStrictSchema = LocalSettingsSchema.strict();
+/** 第 5 版新增；ApplicationSchema 本身已是 strict，这里只是同一个结构的别名。 */
+export const ApplicationStrictSchema = ApplicationSchema;
 
 /** 按表名取 strict 行结构（逐行校验用）。 */
 export const BACKUP_ROW_SCHEMAS = {
@@ -103,6 +108,7 @@ export const BACKUP_ROW_SCHEMAS = {
   plannedTrips: PlannedTripStrictSchema,
   plannedParticipations: PlannedParticipationStrictSchema,
   settings: LocalSettingsStrictSchema,
+  applications: ApplicationStrictSchema,
 } as const satisfies Record<BackupTableName, z.ZodType>;
 
 /** 表形状：13 个键，每个是行数组（`households` 和 `settings` 也是数组）。迁移和检查都作用在它上面。 */
@@ -120,6 +126,7 @@ export interface BackupTables {
   readonly plannedTrips: ReadonlyArray<PlannedTrip>;
   readonly plannedParticipations: ReadonlyArray<PlannedParticipation>;
   readonly settings: ReadonlyArray<LocalSettings>;
+  readonly applications: ReadonlyArray<Application>;
 }
 
 /** 库里读出的原样行：还没校验，可能有损坏的行。恢复点保存的就是这个形状。 */
@@ -143,6 +150,7 @@ export const BackupDataSchema = z
     plannedTrips: z.array(PlannedTripStrictSchema),
     plannedParticipations: z.array(PlannedParticipationStrictSchema),
     settings: LocalSettingsStrictSchema,
+    applications: z.array(ApplicationStrictSchema),
   })
   .strict();
 export type BackupData = z.infer<typeof BackupDataSchema>;
@@ -214,6 +222,8 @@ export const RestorePointDataSchema = z
         plannedTrips: RawRowsSchema,
         plannedParticipations: RawRowsSchema,
         settings: RawRowsSchema,
+        /** 第 4 版及更早建立的恢复点没有这张表；读出时先升级再补上（Step 6）。 */
+        applications: RawRowsSchema.optional(),
       })
       .strict(),
   })

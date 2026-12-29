@@ -2,8 +2,19 @@ import type { z } from 'zod';
 import { compareIsoDate, isValidIsoDate, type IsoDate } from '../calendar';
 import { err, ok, type Issue, type IssueCode, type Result } from './common';
 import { isTripCountryCode } from './countries';
-import { DOCUMENT_NICKNAME_MAX_LENGTH, SHORT_NOTE_MAX_LENGTH } from './entities';
 import {
+  APPLICATION_MAX_PER_PERSON,
+  APPLICATION_MAX_STEPS,
+  APPLICATION_NAME_MAX_LENGTH,
+  APPLICATION_NOTES_MAX_LENGTH,
+  APPLICATION_PRESETS,
+  DOCUMENT_NICKNAME_MAX_LENGTH,
+  SHORT_NOTE_MAX_LENGTH,
+  type Application,
+} from './entities';
+import {
+  ApplicationInputSchema,
+  type ApplicationInput,
   CoveragePeriodInputSchema,
   CreatePersonWithInitialFactsInputSchema,
   DocumentInputSchema,
@@ -362,4 +373,155 @@ export function validateTripInput(input: unknown, today: IsoDate): Result<TripIn
   });
   const issues = [...participantIssues, ...tripCommonIssues(shape.value, [])];
   return issues.length > 0 ? err('VALIDATION_FAILED', issues) : ok(shape.value);
+}
+
+/** "其他"申请的名称比较用：去首尾空格，不分大小写。 */
+export function normalizeApplicationName(name: string): string {
+  return name.trim().toLowerCase();
+}
+
+/** 名称必填、去空格后 1 至 60 字；返回去空格后的名称或问题。 */
+function checkName(path: Path, value: string | undefined): Issue | null {
+  const name = value?.trim() ?? '';
+  if (name.length === 0) {
+    return { path, code: 'REQUIRED' };
+  }
+  return countGraphemes(name) > APPLICATION_NAME_MAX_LENGTH ? { path, code: 'TOO_LONG' } : null;
+}
+
+/** 这个申请和已有的进行中申请是否算"同一种"（FR1.3）：PR 和入籍按类型，其他按名称。 */
+function sameApplicationKey(
+  a: { kind: string; otherName?: string | undefined },
+  b: { kind: string; otherName?: string | undefined },
+): boolean {
+  if (a.kind !== b.kind) {
+    return false;
+  }
+  return (
+    a.kind !== 'other' ||
+    normalizeApplicationName(a.otherName ?? '') === normalizeApplicationName(b.otherName ?? '')
+  );
+}
+
+function applicationStepIssues(
+  input: ApplicationInput,
+  today: IsoDate,
+): { issues: Issue[]; latest: string | null } {
+  const issues: Issue[] = [];
+  const presets: ReadonlyArray<string> = APPLICATION_PRESETS[input.kind];
+  const seenPresets = new Set<string>();
+  let latest: string | null = null;
+  input.steps.forEach((step, index) => {
+    const base: Path = ['steps', index];
+    const hasPreset = step.presetKey !== undefined;
+    const hasCustom = step.customName !== undefined;
+    if (hasPreset && hasCustom) {
+      issues.push({ path: [...base, 'customName'], code: 'INVALID' });
+    } else if (hasPreset) {
+      const key = step.presetKey as string;
+      if (!presets.includes(key)) {
+        issues.push({ path: [...base, 'presetKey'], code: 'INVALID' });
+      } else if (seenPresets.has(key)) {
+        issues.push({ path: [...base, 'presetKey'], code: 'DUPLICATE' });
+      }
+      seenPresets.add(key);
+    } else {
+      const nameIssue = checkName([...base, 'customName'], step.customName);
+      if (nameIssue) {
+        issues.push(nameIssue);
+      }
+    }
+    const dateIssue = checkDate(
+      { path: [...base, 'date'], value: step.date, required: true },
+      today,
+    );
+    if (dateIssue) {
+      issues.push(dateIssue);
+    } else if (latest === null || compareIsoDate(step.date, latest) > 0) {
+      latest = step.date;
+    }
+  });
+  return { issues, latest };
+}
+
+/**
+ * FR1、FR2：保存一个申请前的校验。existing 是这个人现有的全部申请，
+ * 用来检查冲突和数量上限；编辑时其中带 input.id 的那一条会被排除。
+ * 返回的 steps 已按传入顺序写入 position，名称和备注已去首尾空格。
+ */
+export function validateApplicationInput(
+  input: unknown,
+  today: IsoDate,
+  existing: ReadonlyArray<Application>,
+): Result<ApplicationInput> {
+  const shape = parseShape(ApplicationInputSchema, input);
+  if (!shape.ok) {
+    return shape;
+  }
+  const value = shape.value;
+  const issues: Issue[] = [];
+  const others = existing.filter((app) => app.profileId === value.profileId && app.id !== value.id);
+
+  if (others.length >= APPLICATION_MAX_PER_PERSON) {
+    issues.push({ path: [], code: 'TOO_MANY' });
+  }
+  if (value.kind === 'other') {
+    const nameIssue = checkName(['otherName'], value.otherName);
+    if (nameIssue) {
+      issues.push(nameIssue);
+    }
+  }
+  const notesIssue = checkLength(['notes'], value.notes?.trim(), APPLICATION_NOTES_MAX_LENGTH);
+  if (notesIssue) {
+    issues.push(notesIssue);
+  }
+  if (value.steps.length > APPLICATION_MAX_STEPS) {
+    issues.push({ path: ['steps'], code: 'TOO_MANY' });
+  }
+  const { issues: stepIssues, latest } = applicationStepIssues(value, today);
+  issues.push(...stepIssues);
+
+  const endDate = value.endDate === '' ? null : (value.endDate ?? null);
+  if (value.status === 'ended') {
+    const endIssue = checkDate({ path: ['endDate'], value: endDate, required: true }, today);
+    if (endIssue) {
+      issues.push(endIssue);
+    } else if (latest !== null && compareIsoDate(endDate as string, latest) < 0) {
+      issues.push({ path: ['endDate'], code: 'END_BEFORE_START' });
+    }
+  } else {
+    if (endDate !== null) {
+      issues.push({ path: ['endDate'], code: 'INVALID' });
+    }
+    const otherName = value.kind === 'other' ? value.otherName : undefined;
+    const clash = others.find(
+      (app) =>
+        app.status === 'in-progress' && sameApplicationKey(app, { kind: value.kind, otherName }),
+    );
+    if (clash) {
+      issues.push({
+        path: [value.kind === 'other' ? 'otherName' : 'kind'],
+        code: 'APPLICATION_CONFLICT',
+        conflictingId: clash.id,
+      });
+    }
+  }
+  if (issues.length > 0) {
+    return err('VALIDATION_FAILED', issues);
+  }
+
+  const notes = value.notes?.trim();
+  const { otherName: _otherName, notes: _notes, endDate: _endDate, steps: _steps, ...rest } = value;
+  return ok({
+    ...rest,
+    ...(value.kind === 'other' ? { otherName: (value.otherName as string).trim() } : {}),
+    endDate: value.status === 'ended' ? endDate : null,
+    steps: value.steps.map((step, position) => ({
+      ...(step.presetKey !== undefined ? { presetKey: step.presetKey } : {}),
+      ...(step.customName !== undefined ? { customName: step.customName.trim() } : {}),
+      date: step.date,
+      position,
+    })),
+    ...(notes ? { notes } : {}),
+  });
 }

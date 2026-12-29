@@ -28,7 +28,7 @@ import {
  * （出行目的和 60 次出行的日期都在 SENSITIVE_VALUES 里）。下载的内容用 download 事件读取。
  */
 
-const V5_FILE = fileURLToPath(new URL('./data/backup-v5.json', import.meta.url));
+const V6_FILE = fileURLToPath(new URL('./data/backup-v6.json', import.meta.url));
 
 interface SavedFile {
   readonly name: string;
@@ -214,7 +214,7 @@ test.describe('backup, restore, reset and reports', () => {
     await openSection(page, 'settings');
     await page.getByTestId('backup-restore-button').click();
     await expect(page.getByTestId('restore-dialog')).toBeVisible();
-    await page.getByTestId('restore-file-input').setInputFiles(V5_FILE);
+    await page.getByTestId('restore-file-input').setInputFiles(V6_FILE);
     await expect(page.getByTestId('restore-rejected')).toBeVisible();
     await expect(page.getByTestId('restore-reject-reason')).toContainText(
       'comes from a newer version of Resiva',

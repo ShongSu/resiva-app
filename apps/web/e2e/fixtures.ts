@@ -104,8 +104,22 @@ export const REPORT_TRIP_DATES: ReadonlyArray<string> = [
   ...new Set(readFileSync(REPORT_TRIPS_FILE, 'utf8').match(/\d{4}-\d{2}-\d{2}/g) ?? []),
 ];
 
+/**
+ * 申请进度：一份 PR 申请的三个步骤（今天是 2026-12-21，提交到今天共 203 天），
+ * 以及登陆日期；同样不得出现在任何请求里。
+ */
+export const APPLICATION_STEPS: ReadonlyArray<readonly [preset: string, date: string]> = [
+  ['submitted', '2026-06-01'],
+  ['biometrics', '2026-07-15'],
+  ['medical', '2026-08-20'],
+];
+export const APPLICATION_WAIT_DAYS = 203;
+export const APPLICATION_LANDING_DATE = '2026-12-01';
+
 /** 不得出现在任何请求网址或请求体里的测试数据（NFR5.1）。 */
 export const SENSITIVE_VALUES: ReadonlyArray<string> = [
+  ...APPLICATION_STEPS.map(([, date]) => date),
+  APPLICATION_LANDING_DATE,
   BACKUP_TRIP_PURPOSE,
   ...REPORT_TRIP_DATES,
   EXPIRED_PASSPORT.expiry,
@@ -303,6 +317,31 @@ export async function addDocumentViaUi(
   await expect(
     page.getByTestId('document-list-item').filter({ hasText: document.nickname }),
   ).toBeVisible();
+}
+
+/** 打开家庭页里某个人的详情页。 */
+export async function openPersonDetail(page: Page, nickname: string): Promise<void> {
+  await openSection(page, 'family');
+  await page.getByTestId('person-list-link').filter({ hasText: nickname }).click();
+  await expect(page.getByTestId('person-detail')).toBeVisible();
+}
+
+/** 在当前人员详情页添加一份 PR 申请和给定的步骤，保存后等弹窗关闭。 */
+export async function addApplicationViaUi(
+  page: Page,
+  steps: ReadonlyArray<readonly [preset: string, date: string]>,
+): Promise<void> {
+  await page.getByTestId('application-add-button').click();
+  const dialog = page.getByTestId('application-form-dialog');
+  await expect(dialog).toBeVisible();
+  for (const [preset, date] of steps) {
+    await page.getByTestId('application-form-step-select').selectOption(preset);
+    await fillDate(page, 'application-form-step-date', date);
+    await page.getByTestId('application-form-step-add-button').click();
+  }
+  await expect(page.getByTestId('application-form-step-item')).toHaveCount(steps.length);
+  await page.getByTestId('application-form-save-button').click();
+  await expect(dialog).toBeHidden();
 }
 
 /** 虚构的出生日期：到固定的"今天"（2026-12-21）已满 18 岁，OAS 卡片显示统计结果。 */

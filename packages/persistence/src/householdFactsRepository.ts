@@ -1,4 +1,5 @@
 import {
+  ApplicationSchema,
   CITIZENSHIP_RULE_ID,
   CoveragePeriodSchema,
   DocumentMetadataSchema,
@@ -16,6 +17,7 @@ import {
   planTripChange,
   toTripChangePreview,
   tripIssuesErrorCode,
+  validateApplicationInput,
   validateCoveragePeriodInput,
   validateCreatePersonWithInitialFactsInput,
   validateDocumentInput,
@@ -24,6 +26,7 @@ import {
   validateRuleExceptionInput,
   validateStatusPeriodInput,
   validateTripInput,
+  type Application,
   type CoveragePeriod,
   type CoveragePeriodInput,
   type CreatePersonWithInitialFactsInput,
@@ -205,6 +208,7 @@ export function createHouseholdFactsRepository(
       ruleExceptions,
       exclusionPeriods,
       documents,
+      applications,
       own,
       plannedOwn,
     ] = await Promise.all([
@@ -213,6 +217,7 @@ export function createHouseholdFactsRepository(
       db.ruleExceptions.where('profileId').equals(profileId).count(),
       db.exclusionPeriods.where('profileId').equals(profileId).count(),
       db.documents.where('profileId').equals(profileId).count(),
+      db.applications.where('profileId').equals(profileId).count(),
       participationsOf(profileId),
       // 计划参与记录只取 plannedTripId，坏行不影响数量（读出宽松）。
       db.plannedParticipations.where('profileId').equals(profileId).toArray(),
@@ -244,6 +249,7 @@ export function createHouseholdFactsRepository(
         ruleExceptions,
         exclusionPeriods,
         documents,
+        applications,
         participations: own.length,
         tripsRemoved: tripIds.filter((tripId) => !tripsWithOthers.has(tripId)).length,
         plannedParticipations: plannedOwn.length,
@@ -428,6 +434,81 @@ export function createHouseholdFactsRepository(
         },
         () => ({ kind: 'coverage', profileIds: [profileId] }),
       );
+    },
+
+    async saveApplication(input) {
+      // 先在没有已有申请的情况下检查输入本身；冲突和数量上限要在事务里对着现有申请再检查一次。
+      const shape = validateApplicationInput(input, today(), []);
+      if (!shape.ok) return err<Application>(shape.error.code, shape.error.issues);
+      const { id, profileId } = shape.value;
+      return write(
+        [db.people, db.applications],
+        async () => {
+          if (!(await readPerson(profileId))) return notFound<Application>('profileId');
+          const siblings = parseRows(
+            ApplicationSchema,
+            await db.applications.where('profileId').equals(profileId).toArray(),
+          );
+          const previous = id === undefined ? undefined : siblings.find((app) => app.id === id);
+          if (id !== undefined && previous === undefined) return notFound<Application>('id');
+          const checked = validateApplicationInput(input, today(), siblings);
+          if (!checked.ok) return err<Application>(checked.error.code, checked.error.issues);
+          const fields = checked.value;
+          const timestamp = now();
+          const row: Application = {
+            id: id ?? newId(),
+            profileId,
+            kind: fields.kind,
+            ...(fields.otherName !== undefined ? { otherName: fields.otherName } : {}),
+            status: fields.status,
+            endDate: fields.endDate ?? null,
+            steps: fields.steps.map((step, position) => ({
+              ...(step.presetKey !== undefined ? { presetKey: step.presetKey } : {}),
+              ...(step.customName !== undefined ? { customName: step.customName } : {}),
+              date: step.date,
+              position: step.position ?? position,
+            })),
+            ...(fields.notes !== undefined ? { notes: fields.notes } : {}),
+            createdAt: previous?.createdAt ?? timestamp,
+            updatedAt: timestamp,
+          };
+          await db.applications.put(row);
+          return ok(row);
+        },
+        (saved) => ({ kind: 'application', profileIds: [saved.profileId] }),
+      );
+    },
+
+    async deleteApplication(id) {
+      let profileId: Id = '';
+      return write(
+        [db.applications],
+        async () => {
+          const row = await db.applications.get(id);
+          if (!row) return notFound<void>('id');
+          profileId = parseRow(ApplicationSchema, row).profileId;
+          await db.applications.delete(id);
+          return ok(undefined);
+        },
+        () => ({ kind: 'application', profileIds: [profileId] }),
+      );
+    },
+
+    // 一次 anyOf 读取，坏行跳过并计数；存储层不记录日志。
+    async listApplicationsForProfiles(profileIds) {
+      return guardStorage(async () => {
+        const unique = [...new Set(profileIds)];
+        if (unique.length === 0) return { applications: [], skipped: 0 };
+        const rows = await db.applications.where('profileId').anyOf(unique).toArray();
+        const applications: Application[] = [];
+        let skipped = 0;
+        for (const row of rows) {
+          const parsed = ApplicationSchema.safeParse(row);
+          if (parsed.success) applications.push(parsed.data);
+          else skipped += 1;
+        }
+        return { applications, skipped };
+      });
     },
 
     async saveTrip(input) {
@@ -640,6 +721,7 @@ export function createHouseholdFactsRepository(
           db.ruleExceptions,
           db.exclusionPeriods,
           db.documents,
+          db.applications,
           db.tripParticipations,
           db.trips,
         ],
@@ -655,6 +737,7 @@ export function createHouseholdFactsRepository(
           await db.ruleExceptions.where('profileId').equals(id).delete();
           await db.exclusionPeriods.where('profileId').equals(id).delete();
           await db.documents.where('profileId').equals(id).delete();
+          await db.applications.where('profileId').equals(id).delete();
           await db.tripParticipations.where('profileId').equals(id).delete();
           // 先收集出行，再删参与记录，最后检查这些出行是否还有参与人。
           const remaining = await db.tripParticipations.where('tripId').anyOf(tripIds).toArray();

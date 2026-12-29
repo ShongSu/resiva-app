@@ -142,6 +142,7 @@ describe('存储结构里没有计算结果（NFR3.7）', () => {
   it('表名集合不含结果表', async () => {
     const { db } = await setupStorage();
     expect(db.tables.map((table) => table.name).sort()).toEqual([
+      'applications',
       'coveragePeriods',
       'documents',
       'exclusionPeriods',

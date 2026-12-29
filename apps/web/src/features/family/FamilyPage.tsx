@@ -19,6 +19,7 @@ function DeletedNotice({ deleted, summary }: DeletedState) {
     summary.ruleExceptions +
     summary.exclusionPeriods +
     summary.documents +
+    summary.applications +
     summary.participations;
   return (
     <div role="status" className="rounded-md border border-border p-3" data-testid="family-deleted">

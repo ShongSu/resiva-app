@@ -118,6 +118,7 @@ export function DeleteRecordDialog({
   testPrefix,
   onConfirm,
   onClose,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   title: string;
@@ -125,6 +126,8 @@ export function DeleteRecordDialog({
   testPrefix: string;
   onConfirm: () => Promise<Result<void>>;
   onClose: () => void;
+  /** 可选：关闭后把焦点交给调用方（例如申请分组的状态行），而不是回到触发按钮。 */
+  onCloseAutoFocus?: (event: Event) => void;
 }) {
   const { t } = useTranslation();
   const [failed, setFailed] = React.useState(false);
@@ -147,7 +150,11 @@ export function DeleteRecordDialog({
         }
       }}
     >
-      <DialogContent closeLabel={t('common.close')} data-testid={`${testPrefix}-delete-dialog`}>
+      <DialogContent
+        closeLabel={t('common.close')}
+        data-testid={`${testPrefix}-delete-dialog`}
+        {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
+      >
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{body}</DialogDescription>
         {failed ? (

@@ -102,7 +102,7 @@ describe('backup export dialog (T1)', () => {
     expect(button).toHaveFocus();
   });
 
-  it('T1 downloads one compact file with every table, version 4 and encrypted false, then records the export time', async () => {
+  it('T1 downloads one compact file with every table, version 5 and encrypted false, then records the export time', async () => {
     const services = await setup();
     const downloads = stubDownloads();
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -123,7 +123,7 @@ describe('backup export dialog (T1)', () => {
     expect(text).not.toContain('\n');
     const payload = JSON.parse(text) as BackupPayload;
     expect(payload.format).toBe('resiva-backup');
-    expect(payload.schemaVersion).toBe(4);
+    expect(payload.schemaVersion).toBe(5);
     expect(payload.encrypted).toBe(false);
     expect(Object.keys(payload.data).sort()).toEqual(
       [
@@ -140,6 +140,7 @@ describe('backup export dialog (T1)', () => {
         'plannedTrips',
         'plannedParticipations',
         'settings',
+        'applications',
       ].sort(),
     );
     expect(payload.data.people.map((person) => person.nickname)).toEqual(['Test Mom']);

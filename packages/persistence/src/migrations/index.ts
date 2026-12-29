@@ -80,7 +80,28 @@ export const MIGRATION_V4: Migration = {
   },
 };
 
-export const MIGRATIONS: ReadonlyArray<Migration> = [MIGRATION_V2, MIGRATION_V3, MIGRATION_V4];
+/**
+ * 版本 5（申请进度）：新建申请表，带 profileId 索引（按人查询和删除连带）。
+ * upgrade 只把 households 和 settings 记录的 schemaVersion 改为 5，不动其他数据。
+ * 本地共 16 张表：14 张数据表加两张恢复点表。
+ */
+export const MIGRATION_V5: Migration = {
+  version: 5,
+  stores: {
+    applications: 'id, profileId',
+  },
+  async upgrade(transaction) {
+    await transaction.table('households').toCollection().modify({ schemaVersion: 5 });
+    await transaction.table('settings').toCollection().modify({ schemaVersion: 5 });
+  },
+};
+
+export const MIGRATIONS: ReadonlyArray<Migration> = [
+  MIGRATION_V2,
+  MIGRATION_V3,
+  MIGRATION_V4,
+  MIGRATION_V5,
+];
 
 export function latestSchemaVersion(migrations: ReadonlyArray<Migration> = MIGRATIONS): number {
   return migrations.reduce((latest, migration) => Math.max(latest, migration.version), 1);

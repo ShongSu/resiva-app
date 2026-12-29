@@ -21,6 +21,8 @@ import {
   MARK,
   maxClickDurationSince,
   maxLongTaskSince,
+  confirmRestore,
+  openRestorePreview,
   openComparison,
   openPlannedTab,
   openSection,
@@ -39,6 +41,7 @@ import {
   waitMarkAfter,
 } from './helpers';
 import { shiftIso } from '@resiva/test-fixtures';
+import { median } from './judge';
 
 /**
  * 发布前性能实测的场景（tech-stack-decisions 第 1 节，NFR6.33）：按夹具分组，每组导入一次备份，
@@ -53,6 +56,7 @@ const wants = (...keys: string[]) => keys.some((key) => SELECTED.has(key));
 const FAMILY_PEOPLE = 20;
 const ONE = 'Scale Person 01';
 const TRIPS5_ROWS = 1500;
+const LONG_WAIT = 600_000;
 
 /** 运行一段：这一段涉及的键都没被选中时跳过。 */
 async function section(
@@ -596,6 +600,73 @@ if (wants(...IMPORT_KEYS)) {
         }
       }
       c.note('NFR6.24', '5,000 行写入加导入前恢复点，每轮前重置并重新导入夹具');
+    });
+  });
+}
+
+// ── 申请基准 ────────────────────────────────────────────────────────────────
+
+const APPS_OVERHEAD_KEYS = ['NFR8.1:base', 'NFR8.1:apps'];
+const APPS_LIMIT_KEYS = ['NFR8.2'];
+const APP_LIMIT_ROWS = 50;
+
+if (wants(...APPS_OVERHEAD_KEYS)) {
+  test('applications overhead on the overview (paired, same run)', async ({ page }) => {
+    test.setTimeout(7_200_000);
+    const c = new Collector();
+    await prepare(page, FIXTURE_FILES.family);
+
+    await section(c, APPS_OVERHEAD_KEYS, async () => {
+      // 同一次运行里交替恢复两份家庭数据（20 人），各自测打开总览到 40 张结果卡片出现。
+      const measure = async (file: string, key: string, applicationCards: number) => {
+        await unthrottled(page, async () => {
+          await openRestorePreview(page, file);
+          await confirmRestore(page);
+        });
+        await page.goto('/');
+        c.add(key, await markSinceNavigation(page, MARK.overviewReady, FAMILY_PEOPLE * 2));
+        // 核对数据确实是这一份：有申请的数据里每个人都有一张申请卡片。
+        await expect(page.getByTestId('application-card-list')).toHaveCount(applicationCards, {
+          timeout: LONG_WAIT,
+        });
+      };
+      for (let run = 0; run < REPEATS; run += 1) {
+        await measure(FIXTURE_FILES.family, 'NFR8.1:base', 0);
+        await measure(FIXTURE_FILES['family-apps'], 'NFR8.1:apps', FAMILY_PEOPLE);
+      }
+      const base = median(c.samples('NFR8.1:base'));
+      const withApps = median(c.samples('NFR8.1:apps'));
+      if (base !== null && withApps !== null) {
+        c.note(
+          'NFR8.1:apps',
+          `基线 ${Math.round(base)} ms，有申请 ${Math.round(withApps)} ms：慢 ${(((withApps - base) / base) * 100).toFixed(1)}%，多 ${Math.round(withApps - base)} ms`,
+        );
+      }
+      c.note('NFR8.1:base', '从导航开始到 40 张结果卡片都出现；每次测量前不降速地恢复对应数据');
+      c.note('NFR8.1:apps', '申请卡片在结果卡片之后读取数据，核对它们都已出现，但不计入时间');
+    });
+  });
+}
+
+if (wants(...APPS_LIMIT_KEYS)) {
+  test('applications section at the limit (50 applications x 40 steps)', async ({ page }) => {
+    test.setTimeout(3_600_000);
+    const c = new Collector();
+    await prepare(page, FIXTURE_FILES['apps-limit']);
+
+    await section(c, APPS_LIMIT_KEYS, async () => {
+      for (let run = 0; run < REPEATS; run += 1) {
+        await openSection(page, 'family');
+        await expect(page.getByTestId('person-list-link').first()).toBeVisible();
+        await arm(page, {
+          kind: 'countEq',
+          selector: '[data-testid="application-list-item"]',
+          n: APP_LIMIT_ROWS,
+        });
+        await page.getByTestId('person-list-link').first().click();
+        c.add('NFR8.2', await finishCond(page));
+      }
+      c.note('NFR8.2', '从点人员到"申请"分组里 50 个申请都出现（4 倍降速）');
     });
   });
 }

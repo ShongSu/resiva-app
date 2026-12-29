@@ -126,7 +126,7 @@ export function CalculationProvider({
     () =>
       bus.subscribe((event) => {
         // 设置改动不影响规则结果；安全余量只影响界面上的建议天数。
-        if (event.kind === 'settings') return;
+        if (event.kind === 'settings' || event.kind === 'application') return;
         const affected = new Set(event.profileIds);
         for (const id of affected) snapshotCache.delete(id);
         for (const key of [...resultCache.keys()]) {

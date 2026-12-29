@@ -205,6 +205,26 @@ describe('PlannerProvider with a worker', () => {
     expect(workers[0]!.terminated).toBe(true);
   });
 
+  it('does not re-request when an application changes', async () => {
+    const workers: FakeWorker[] = [];
+    setup(planIds, ['2027-03-01'], () => {
+      const worker = new FakeWorker();
+      workers.push(worker);
+      return worker;
+    });
+    await waitFor(() => expect(workers).toHaveLength(1));
+    await act(async () => {
+      services.bus.publish({
+        kind: 'application',
+        profileIds: [momId],
+        occurredAt: '2026-12-22T00:00:00.000Z',
+      });
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(workers).toHaveLength(1);
+    expect(workers[0]!.terminated).toBe(false);
+  });
+
   it('shows an error and does not fall back when the worker fails after its first message', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const workers: FakeWorker[] = [];

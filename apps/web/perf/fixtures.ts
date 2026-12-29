@@ -7,6 +7,7 @@ import {
   buildImportCsv,
   buildImportScaleFixture,
   fixtureId,
+  generateScaleApplications,
   isoToEpochDay,
   shiftIso,
 } from '@resiva/test-fixtures';
@@ -30,6 +31,8 @@ export const FIXTURE_NAMES = [
   'plan',
   'import-base',
   'trimmed',
+  'family-apps',
+  'apps-limit',
 ] as const;
 export type FixtureName = (typeof FIXTURE_NAMES)[number];
 
@@ -40,6 +43,8 @@ export const FIXTURE_FILES: Readonly<Record<FixtureName, string>> = {
   plan: join(FIXTURE_DIR, 'plan.json'),
   'import-base': join(FIXTURE_DIR, 'import-base.json'),
   trimmed: join(FIXTURE_DIR, 'trimmed.json'),
+  'family-apps': join(FIXTURE_DIR, 'family-apps.json'),
+  'apps-limit': join(FIXTURE_DIR, 'apps-limit.json'),
 };
 
 export const IMPORT_CSV_FILE = join(FIXTURE_DIR, 'import-5000.csv');
@@ -230,6 +235,7 @@ function toBackupFile(tables: Tables): BackupFileData {
       plannedTrips: rows(tables, 'plannedTrips'),
       plannedParticipations: rows(tables, 'plannedParticipations'),
       settings: one('settings'),
+      applications: rows(tables, 'applications'),
     },
   };
 }
@@ -284,6 +290,37 @@ export function buildTrips5(): Tables {
 export function buildFamily(): Tables {
   const tables = scale(20, 1000);
   addDocuments(tables, 20);
+  return tables;
+}
+
+/** 申请基准：每人加的申请和步骤，最后一步在今天之前一天（NFR8.1）。 */
+function addApplications(
+  tables: Tables,
+  perPerson: number,
+  stepsPerApplication: number,
+  idBase: number,
+): void {
+  const generated = generateScaleApplications({
+    profileIds: personRows(tables).map((person) => person['id'] as string),
+    perPerson,
+    stepsPerApplication,
+    lastStepDate: shiftIso(PERF_TODAY, -1),
+    idBase,
+  });
+  rows(tables, 'applications').push(...(generated as unknown as Row[]));
+}
+
+/** 家庭基准加申请：20 人，每人 3 个申请，每个申请 8 步（NFR8.1，和 `buildFamily` 成对测量）。 */
+export function buildFamilyWithApplications(): Tables {
+  const tables = buildFamily();
+  addApplications(tables, 3, 8, 0xf0000);
+  return tables;
+}
+
+/** 申请上限：1 个人，50 个申请，每个申请 40 步（NFR8.2）。 */
+export function buildApplicationsLimit(): Tables {
+  const tables = scale(1, 20);
+  addApplications(tables, 50, 40, 0xf0000);
   return tables;
 }
 
@@ -381,6 +418,8 @@ export function writeFixtures(): void {
   write(FIXTURE_FILES.trips5, JSON.stringify(toBackupFile(buildTrips5())));
   write(FIXTURE_FILES.family, JSON.stringify(toBackupFile(buildFamily())));
   write(FIXTURE_FILES.plan, JSON.stringify(toBackupFile(buildPlan())));
+  write(FIXTURE_FILES['family-apps'], JSON.stringify(toBackupFile(buildFamilyWithApplications())));
+  write(FIXTURE_FILES['apps-limit'], JSON.stringify(toBackupFile(buildApplicationsLimit())));
   write(FIXTURE_FILES.trimmed, JSON.stringify(toBackupFile(buildTrimmed())));
   const importBase = buildImportBase();
   write(FIXTURE_FILES['import-base'], JSON.stringify(toBackupFile(importBase.tables)));

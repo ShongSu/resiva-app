@@ -57,13 +57,13 @@ describe('备份检查：外层', () => {
     if (!result.ok) return;
     expect(result.counts).toEqual({ people: 3, trips: 4, plannedTrips: 2 });
     expect(result.conflicts).toEqual([]);
-    expect(result.payload.schemaVersion).toBe(4);
+    expect(result.payload.schemaVersion).toBe(5);
   });
 
-  it('版本 5 返回 NEWER_BACKUP_VERSION', () => {
+  it('版本 6 返回 NEWER_BACKUP_VERSION', () => {
     const result = checkBackupSync(
       textOf((root) => {
-        root['schemaVersion'] = 5;
+        root['schemaVersion'] = 6;
       }),
     );
     expect(failure(result).reason).toBe('NEWER_BACKUP_VERSION');
@@ -336,14 +336,15 @@ describe('备份检查：关联', () => {
 });
 
 describe('备份检查：旧版本升级', () => {
-  it('版本 2 的手写备份升级后通过：补三张空表，版本号改为 4', () => {
+  it('版本 2 的手写备份升级后通过：补空表，版本号改为 5', () => {
     const result = checkBackupSync(JSON.stringify(buildBackupV2File()));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.counts).toEqual(BACKUP_V2_COUNTS);
-    expect(result.payload.schemaVersion).toBe(4);
-    expect(result.payload.data.household.schemaVersion).toBe(4);
-    expect(result.payload.data.settings.schemaVersion).toBe(4);
+    expect(result.payload.schemaVersion).toBe(5);
+    expect(result.payload.data.household.schemaVersion).toBe(5);
+    expect(result.payload.data.settings.schemaVersion).toBe(5);
+    expect(result.payload.data.applications).toEqual([]);
     expect(result.payload.data.scenarios).toEqual([]);
     expect(result.payload.data.plannedTrips).toEqual([]);
     expect(result.payload.data.plannedParticipations).toEqual([]);
@@ -351,14 +352,47 @@ describe('备份检查：旧版本升级', () => {
     expect(result.payload.data.people.map((p) => p.nickname)).toEqual(['Test Mom', 'Test Dad']);
   });
 
-  it('版本 3 的手写备份升级后通过：计划保留，版本号改为 4', () => {
+  it('版本 3 的手写备份升级后通过：计划保留，版本号改为 5', () => {
     const result = checkBackupSync(JSON.stringify(buildBackupV3File()));
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.counts).toEqual(BACKUP_V3_COUNTS);
-    expect(result.payload.data.household.schemaVersion).toBe(4);
-    expect(result.payload.data.settings.schemaVersion).toBe(4);
+    expect(result.payload.data.household.schemaVersion).toBe(5);
+    expect(result.payload.data.settings.schemaVersion).toBe(5);
     expect(result.payload.data.plannedTrips).toHaveLength(1);
+    expect(result.payload.data.applications).toEqual([]);
+  });
+
+  it('版本 4 的备份没有申请表也能通过，升级后补空表；带申请表是多余字段', () => {
+    const v4 = JSON.parse(
+      textOf((root, data) => {
+        root['schemaVersion'] = 4;
+        (data['household'] as Json)['schemaVersion'] = 4;
+        (data['settings'] as Json)['schemaVersion'] = 4;
+        delete data['applications'];
+      }),
+    ) as Json;
+    const result = checkBackupSync(JSON.stringify(v4));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.payload.schemaVersion).toBe(5);
+    expect(result.payload.data.household.schemaVersion).toBe(5);
+    expect(result.payload.data.applications).toEqual([]);
+    const withExtra = { ...v4, data: { ...(v4['data'] as Json), applications: [] } };
+    expect(failure(checkBackupSync(JSON.stringify(withExtra))).problems).toEqual([
+      { table: 'applications', index: 0, field: '*', code: 'EXTRA_FIELD' },
+    ]);
+  });
+
+  it('版本 5 的备份缺申请表是无效的', () => {
+    const result = checkBackupSync(
+      textOf((_root, data) => {
+        delete data['applications'];
+      }),
+    );
+    expect(failure(result).problems).toEqual([
+      { table: 'applications', index: 0, field: '*', code: 'INVALID' },
+    ]);
   });
 
   it('版本 2 的备份里带情景表是多余字段；版本 3 的备份里缺情景表是缺键', () => {
@@ -395,6 +429,7 @@ describe('备份检查：旧版本升级', () => {
       'scenarios',
       'plannedTrips',
       'plannedParticipations',
+      'applications',
     ] as const;
     for (const table of tables) {
       const result = checkBackupSync(
@@ -419,6 +454,116 @@ describe('备份检查：旧版本升级', () => {
   });
 });
 
+describe('备份检查：申请', () => {
+  const APP_STAMP = '2026-06-01T00:00:00.000Z';
+  const application = (sequence: number, extra: Json = {}): Json => ({
+    id: fixtureId(0xf0000 + sequence),
+    profileId: BACKUP_FAMILY_IDS.mom,
+    kind: 'pr',
+    status: 'in-progress',
+    endDate: null,
+    steps: [{ presetKey: 'submitted', date: '2026-01-05', position: 0 }],
+    createdAt: APP_STAMP,
+    updatedAt: APP_STAMP,
+    ...extra,
+  });
+  const withApplications = (rows: Json[]): string =>
+    textOf((_root, data) => {
+      data['applications'] = rows;
+    });
+
+  it('合法的申请通过检查', () => {
+    const result = checkBackupSync(withApplications([application(1)]));
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.payload.data.applications).toHaveLength(1);
+  });
+
+  it('行里的多余字段被拒绝，记为 EXTRA_FIELD', () => {
+    const result = checkBackupSync(withApplications([application(1, { extra: 1 })]));
+    expect(failure(result).problems).toEqual([
+      { table: 'applications', index: 0, field: '*', code: 'EXTRA_FIELD' },
+    ]);
+  });
+
+  it('名称或备注太长、步骤日期不合法都记为 INVALID', () => {
+    const longName = checkBackupSync(
+      withApplications([application(1, { kind: 'other', otherName: 'x'.repeat(61) })]),
+    );
+    expect(failure(longName).problems).toEqual([
+      { table: 'applications', index: 0, field: 'otherName', code: 'INVALID' },
+    ]);
+    const badDate = checkBackupSync(
+      withApplications([
+        application(2, { steps: [{ presetKey: 'submitted', date: '2026-02-31', position: 0 }] }),
+      ]),
+    );
+    expect(codesOf(badDate)).toEqual(['INVALID']);
+  });
+
+  it('预设标识不属于该类型：INVALID', () => {
+    const result = checkBackupSync(
+      withApplications([
+        application(1, { steps: [{ presetKey: 'oath', date: '2026-01-05', position: 0 }] }),
+      ]),
+    );
+    expect(failure(result).problems).toEqual([
+      { table: 'applications', index: 0, field: 'steps', code: 'INVALID' },
+    ]);
+  });
+
+  it('引用不存在的人：MISSING_REFERENCE', () => {
+    const result = checkBackupSync(
+      withApplications([application(1, { profileId: fixtureId(0xfffff) })]),
+    );
+    expect(failure(result).problems).toEqual([
+      { table: 'applications', index: 0, field: 'profileId', code: 'MISSING_REFERENCE' },
+    ]);
+  });
+
+  it('申请 id 重复：DUPLICATE_ID', () => {
+    const result = checkBackupSync(withApplications([application(1), application(1)]));
+    expect(failure(result).problems).toEqual([
+      { table: 'applications', index: 1, field: 'id', code: 'DUPLICATE_ID' },
+    ]);
+  });
+
+  it('每人 50 个申请通过，第 51 个：LIMIT_EXCEEDED（已结束的申请不受唯一限制）', () => {
+    const ended = (sequence: number): Json =>
+      application(sequence, { status: 'ended', endDate: '2026-02-01' });
+    const fifty = Array.from({ length: 50 }, (_, index) => ended(index + 1));
+    expect(checkBackupSync(withApplications(fifty)).ok).toBe(true);
+    const result = checkBackupSync(withApplications([...fifty, ended(51)]));
+    expect(failure(result).problems).toEqual([
+      { table: 'applications', index: 50, field: 'profileId', code: 'LIMIT_EXCEEDED' },
+    ]);
+  });
+
+  it('每个申请 40 步通过，第 41 步：LIMIT_EXCEEDED', () => {
+    const steps = (count: number): Json[] =>
+      Array.from({ length: count }, (_, index) => ({
+        customName: `Test step ${index + 1}`,
+        date: '2026-01-05',
+        position: index,
+      }));
+    expect(checkBackupSync(withApplications([application(1, { steps: steps(40) })])).ok).toBe(true);
+    const result = checkBackupSync(withApplications([application(1, { steps: steps(41) })]));
+    expect(failure(result).problems).toEqual([
+      { table: 'applications', index: 0, field: 'steps', code: 'LIMIT_EXCEEDED' },
+    ]);
+  });
+
+  it('不检查未来日期、进行中唯一和结束日期顺序（保存时才检查）', () => {
+    const result = checkBackupSync(
+      withApplications([
+        application(1, { steps: [{ presetKey: 'submitted', date: '2099-01-01', position: 0 }] }),
+        application(2),
+        application(3, { status: 'ended', endDate: '2020-01-01' }),
+      ]),
+    );
+    expect(result.ok).toBe(true);
+  });
+});
+
 describe('备份检查：分段和规模', () => {
   it('分段检查（预算 1 行）与一次做完得到同样的问题', () => {
     const text = textOf((_root, data) => {
@@ -437,7 +582,7 @@ describe('备份检查：分段和规模', () => {
     const whole = validateRows(prepared.tables, prepared.state, 1_000_000);
     expect(stepped.problems).toEqual(whole.problems);
     expect(stepped.problemCount).toBe(3);
-    // 每步检查一行，空表不占步数：步数等于 13 张表的总行数。
+    // 每步检查一行，空表不占步数：步数等于 14 张表的总行数。
     const total = Object.values(prepared.tables).reduce((sum, rows) => sum + rows.length, 0);
     expect(steps).toBe(total);
     expect(dataToTables(prepared.file.data).people).toHaveLength(3);

@@ -35,9 +35,13 @@ const step2To3: Step = (tables) =>
 /** 3 → 4（U6）：只改版本号（恢复点两张表不进备份）。 */
 const step3To4: Step = (tables) => bumpVersion(tables, 4);
 
+/** 4 → 5（申请进度）：补上空的申请表。 */
+const step4To5: Step = (tables) => bumpVersion({ ...tables, applications: [] }, 5);
+
 const STEPS: ReadonlyArray<{ readonly from: number; readonly run: Step }> = [
   { from: 2, run: step2To3 },
   { from: 3, run: step3To4 },
+  { from: 4, run: step4To5 },
 ];
 
 /** 把表形状从 `fromVersion` 一步步升到当前版本；已经是当前版本时原样返回。 */

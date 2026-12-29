@@ -128,6 +128,65 @@ export const DocumentMetadataSchema = z.object({
 });
 export type DocumentMetadata = z.infer<typeof DocumentMetadataSchema>;
 
+/** 申请（第 5 版）：类型、状态、预设步骤清单和长度上限（FR1、FR2）。 */
+export const APPLICATION_KINDS = ['pr', 'citizenship', 'other'] as const;
+export const ApplicationKindSchema = z.enum(APPLICATION_KINDS);
+export type ApplicationKind = z.infer<typeof ApplicationKindSchema>;
+
+export const APPLICATION_STATUSES = ['in-progress', 'ended'] as const;
+export const ApplicationStatusSchema = z.enum(APPLICATION_STATUSES);
+export type ApplicationStatus = z.infer<typeof ApplicationStatusSchema>;
+
+/** 每种类型的预设步骤标识，顺序即界面里的列出顺序；"其他"没有预设（FR2.2）。 */
+export const APPLICATION_PRESETS = {
+  pr: ['submitted', 'biometrics', 'medical', 'background', 'ppr', 'copr', 'landing'],
+  citizenship: ['submitted', 'test', 'interview', 'oath'],
+  other: [],
+} as const satisfies Record<ApplicationKind, ReadonlyArray<string>>;
+
+/** "提交（AOR）"的预设标识：已等待天数从这一步算起。 */
+export const APPLICATION_SUBMITTED_KEY = 'submitted';
+/** PR 申请的"登陆"预设标识：触发新增 PR 身份的询问。 */
+export const APPLICATION_LANDING_KEY = 'landing';
+
+export const APPLICATION_NAME_MAX_LENGTH = 60;
+export const APPLICATION_NOTES_MAX_LENGTH = SHORT_NOTE_MAX_LENGTH;
+export const APPLICATION_MAX_STEPS = 40;
+export const APPLICATION_MAX_PER_PERSON = 50;
+
+/**
+ * 内嵌在申请里的一个步骤：预设标识和自定义名称二选一。
+ * position 是加入顺序，同一天的步骤按它排序（FR2.4）。
+ */
+export const ApplicationStepSchema = z
+  .object({
+    presetKey: z.string().min(1).max(32).optional(),
+    customName: z.string().min(1).max(APPLICATION_NAME_MAX_LENGTH).optional(),
+    date: IsoDateSchema,
+    position: z.number().int().min(0),
+  })
+  .strict()
+  .refine((step) => (step.presetKey === undefined) !== (step.customName === undefined), {
+    message: 'EXACTLY_ONE_OF_PRESET_OR_CUSTOM',
+  });
+export type ApplicationStep = z.infer<typeof ApplicationStepSchema>;
+
+export const ApplicationSchema = z
+  .object({
+    id: IdSchema,
+    profileId: IdSchema,
+    kind: ApplicationKindSchema,
+    otherName: z.string().min(1).max(APPLICATION_NAME_MAX_LENGTH).optional(),
+    status: ApplicationStatusSchema,
+    endDate: IsoDateSchema.nullable(),
+    steps: z.array(ApplicationStepSchema).max(APPLICATION_MAX_STEPS),
+    notes: z.string().max(APPLICATION_NOTES_MAX_LENGTH).optional(),
+    createdAt: DateTimeSchema,
+    updatedAt: DateTimeSchema,
+  })
+  .strict();
+export type Application = z.infer<typeof ApplicationSchema>;
+
 export const CoveragePeriodSchema = z.object({
   id: IdSchema,
   profileId: IdSchema,

@@ -4,6 +4,7 @@ import {
   MIGRATION_V2,
   MIGRATION_V3,
   MIGRATION_V4,
+  MIGRATION_V5,
   ResivaDb,
   applySchema,
   createDataChangeBus,
@@ -22,7 +23,7 @@ describe('persistence: settings', () => {
       theme: 'system',
       onboardingCompleted: false,
       backupReminderFrequencyDays: 30,
-      schemaVersion: 4,
+      schemaVersion: 5,
     });
     const saved = await settings.update({ language: 'zh-Hans', theme: 'dark' });
     expect(saved.ok && saved.value).toMatchObject({ language: 'zh-Hans', theme: 'dark' });
@@ -82,7 +83,8 @@ describe('persistence: schema versions and connections', () => {
         MIGRATION_V2,
         MIGRATION_V3,
         MIGRATION_V4,
-        { version: 5, stores: { settings: 'id' } },
+        MIGRATION_V5,
+        { version: 6, stores: { settings: 'id' } },
       ],
     });
     expect(onVersionChange).toHaveBeenCalledTimes(1);

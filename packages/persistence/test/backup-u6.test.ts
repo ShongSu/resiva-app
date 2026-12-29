@@ -27,14 +27,14 @@ import { FIXED_NOW, TODAY, personInput, setupStorage, tripInput } from './helper
 /**
  * U6 存储层（代码生成计划 Step 8）：导出、整体替换、恢复点、重置、带恢复点的导入。
  * 数据库是 fake-indexeddb；注入失败用 `vi.spyOn(表, 方法).mockRejectedValueOnce(...)`，
- * 回滚检查比较 15 张表（13 张数据表加两张恢复点表）逐项相等。
+ * 回滚检查比较 16 张表（14 张数据表加两张恢复点表）逐项相等。
  */
 
 type Storage = Awaited<ReturnType<typeof setupStorage>>;
 
 const ALL_TABLE_NAMES = [...BACKUP_TABLE_NAMES, 'restorePoints', 'restorePointData'] as const;
 
-/** 15 张表的全部行（按主键顺序）。 */
+/** 16 张表的全部行（按主键顺序）。 */
 async function dump(db: ResivaDb): Promise<Record<string, unknown[]>> {
   const out: Record<string, unknown[]> = {};
   for (const name of ALL_TABLE_NAMES) out[name] = await db.table(name).toArray();
@@ -104,7 +104,7 @@ describe('exportBackup', () => {
     expect(exported.droppedCount).toBe(0);
     const family = buildBackupFamily().payload;
     expect(exported.payload.format).toBe('resiva-backup');
-    expect(exported.payload.schemaVersion).toBe(4);
+    expect(exported.payload.schemaVersion).toBe(5);
     expect(exported.payload.encrypted).toBe(false);
     expect(exported.payload.data).toEqual({
       ...family.data,
@@ -309,7 +309,7 @@ describe('exportBackup', () => {
     await storage.db.households.add({
       id: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
       displayName: 'Another Test Family',
-      schemaVersion: 4,
+      schemaVersion: 5,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
     });
@@ -417,7 +417,7 @@ describe('replaceAll', () => {
     });
     const newer = await storage.dataTransaction.replaceAll({
       source: 'file',
-      payload: { ...familyPayload(), schemaVersion: 5 },
+      payload: { ...familyPayload(), schemaVersion: 6 },
     });
     expect(newer.ok ? null : newer.error.code).toBe('NEWER_BACKUP_VERSION');
     const dangling = structuredClone(familyPayload());
@@ -521,10 +521,12 @@ describe('replaceAll', () => {
         (BACKUP_TABLE_NAMES as ReadonlyArray<string>).includes(name) ? 1 : 0,
       );
     }
-    // 家庭夹具的 13 张表都有行，各 bulkAdd 一次。
+    // 家庭夹具里除 applications 以外的 13 张表都有行，各 bulkAdd 一次；空表不调用。
     for (const [name, spy] of bulkAdds) {
       expect(spy, `bulkAdd ${name}`).toHaveBeenCalledTimes(
-        (BACKUP_TABLE_NAMES as ReadonlyArray<string>).includes(name) ? 1 : 0,
+        (BACKUP_TABLE_NAMES as ReadonlyArray<string>).includes(name) && name !== 'applications'
+          ? 1
+          : 0,
       );
     }
     for (const [name, spy] of adds) {
@@ -550,7 +552,7 @@ describe('replaceAll', () => {
     await vi.waitFor(() => expect(seenPeople).toBe(3));
   });
 
-  it('低版本恢复点先升级：版本 2 的恢复点恢复后，版本号是 4，三张计划表为空', async () => {
+  it('低版本恢复点先升级：版本 2 的恢复点恢复后，版本号是 5，三张计划表和申请表为空', async () => {
     const storage = await setupStorage();
     await seedFamily(storage);
     const v2 = buildBackupV2File();
@@ -567,8 +569,9 @@ describe('replaceAll', () => {
 
     const restored = await storage.dataTransaction.replaceAll({ source: 'restorePoint', id });
     expect(restored).toEqual({ ok: true, value: { people: 2, trips: 1, plannedTrips: 0 } });
-    expect((await storage.db.households.toArray())[0]?.schemaVersion).toBe(4);
-    expect((await storage.db.settings.get('local'))?.schemaVersion).toBe(4);
+    expect((await storage.db.households.toArray())[0]?.schemaVersion).toBe(5);
+    expect((await storage.db.settings.get('local'))?.schemaVersion).toBe(5);
+    expect(await storage.db.applications.count()).toBe(0);
     expect(await storage.db.scenarios.count()).toBe(0);
     expect(await storage.db.plannedTrips.count()).toBe(0);
     // 升级后能照常导出并通过检查。
@@ -626,7 +629,7 @@ describe('恢复点', () => {
     expect(latest).toMatchObject({
       reason: 'before-restore',
       counts: { people: 3, trips: 4, plannedTrips: 2 },
-      schemaVersion: 4,
+      schemaVersion: 5,
     });
   });
 
@@ -735,7 +738,7 @@ describe('resetAll', () => {
       const households = await storage.db.households.toArray();
       expect(households).toHaveLength(1);
       expect(households[0]?.id).not.toBe(oldHousehold.id);
-      expect(households[0]?.schemaVersion).toBe(4);
+      expect(households[0]?.schemaVersion).toBe(5);
       const settings = await storage.db.settings.get('local');
       expect(settings?.language).toBe(language);
       expect(settings?.onboardingCompleted).toBe(false);
@@ -838,7 +841,7 @@ describe('importTrips 与导入前恢复点', () => {
     expect(points[0]).toMatchObject({
       reason: 'before-import',
       counts: { people: 1, trips: 0, plannedTrips: 0 },
-      schemaVersion: 4,
+      schemaVersion: 5,
     });
     const content = await storage.dataTransaction.getRestorePoint(points[0]!.id);
     expect(content.ok && content.value.tables.trips).toEqual([]);

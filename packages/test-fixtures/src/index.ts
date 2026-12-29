@@ -65,7 +65,10 @@ export {
 export { CITIZENSHIP_GOLDEN_CASES, type CitizenshipGoldenCase } from './citizenshipGolden';
 export {
   createSeededRandom,
+  generateScaleApplications,
   generateScaleFixture,
+  type ScaleApplicationRow,
+  type ScaleApplicationsOptions,
   type ScaleFixture,
   type ScaleOptions,
 } from './scale';

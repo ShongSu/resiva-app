@@ -32,9 +32,17 @@ async function typeInto(user: ReturnType<typeof renderApp>['user'], testId: stri
 }
 
 describe('person detail: sections and anchors', () => {
-  it('shows six collapsible sections with fixed ids', async () => {
+  it('shows seven collapsible sections with fixed ids', async () => {
     await open(MOM);
-    for (const id of ['profile', 'status', 'coverage', 'special', 'documents', 'manage']) {
+    for (const id of [
+      'profile',
+      'status',
+      'coverage',
+      'special',
+      'documents',
+      'applications',
+      'manage',
+    ]) {
       const section = document.getElementById(`section-${id}`);
       expect(section?.tagName, id).toBe('DETAILS');
       expect(section).toHaveProperty('open', true);

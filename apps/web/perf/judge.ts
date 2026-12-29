@@ -57,6 +57,18 @@ export function judgeU5All(allMedian: number | null, firstPersonMedian: number |
   return 'fail';
 }
 
+/** NFR8.1：有申请的中位数最多是无申请的 1.2 倍，且多出的部分不超过 150 ms。 */
+export const OVERHEAD_MAX_RATIO = 1.2;
+export const OVERHEAD_MAX_EXTRA_MS = 150;
+
+/** NFR8.1 的判定：两个条件都满足为通过，否则不通过（要求没有"已知偏离"一档）。 */
+export function judgeOverhead(withApps: number | null, baseline: number | null): Verdict {
+  if (withApps === null || baseline === null) return 'unmeasured';
+  const withinRatio = withApps <= baseline * OVERHEAD_MAX_RATIO;
+  const withinExtra = withApps - baseline <= OVERHEAD_MAX_EXTRA_MS;
+  return withinRatio && withinExtra ? 'pass' : 'fail';
+}
+
 /** 样本的路径标记是否都是期望的路径；任何一个不对，整项记为测量无效。 */
 export function pathsValid(
   expected: PlannerPath,

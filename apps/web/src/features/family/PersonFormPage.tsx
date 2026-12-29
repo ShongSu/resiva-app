@@ -4,6 +4,7 @@ import { useLocation, useParams } from 'react-router';
 import type { Id } from '@resiva/domain';
 import { PerfMark } from '../../lib/PerfMark';
 import { PERF_MARKS } from '../../lib/perfMarks';
+import { ApplicationsSection } from './ApplicationsSection';
 import { CoverageSection } from './CoverageSection';
 import { DocumentsSection } from './DocumentsSection';
 import { ManageSection } from './ManageSection';
@@ -13,11 +14,12 @@ import { StatusTimelineSection } from './StatusTimelineSection';
 import { usePersonSnapshot } from './usePersonSnapshot';
 
 /**
- * 人员详情页（functional-spec WF6）：六个可折叠分组，id 为 section-profile 等。
+ * 人员详情页（functional-spec WF6）：七个可折叠分组，id 为 section-profile 等。
  * 地址带 #section-... 时滚动到该分组、展开并把焦点移到标题（U4 的"去补充"按钮用它）。
  * 新建人员时只有"档案"分组。
  */
-type SectionId = 'profile' | 'status' | 'coverage' | 'special' | 'documents' | 'manage';
+type SectionId =
+  'profile' | 'status' | 'coverage' | 'special' | 'documents' | 'applications' | 'manage';
 
 function Section({ id, children }: { id: SectionId; children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -82,6 +84,9 @@ function PersonDetail({ personId }: { personId: Id }) {
       </Section>
       <Section id="documents">
         <DocumentsSection profileId={personId} documents={snapshot.documents} />
+      </Section>
+      <Section id="applications">
+        <ApplicationsSection profileId={personId} statusPeriods={snapshot.statusPeriods} />
       </Section>
       <Section id="manage">
         <ManageSection person={snapshot.profile} />

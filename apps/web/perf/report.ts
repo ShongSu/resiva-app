@@ -6,6 +6,7 @@ import { CATALOG, type CatalogEntry } from './catalog';
 import {
   exceedsDeviationLimit,
   judgeAgainstTarget,
+  judgeOverhead,
   judgeU5All,
   median,
   paginationDecision,
@@ -53,7 +54,9 @@ export function buildRows(results: ReadonlyArray<RawResult>): ReportRow[] {
     else if (entry.expectedPath && !pathsValid(entry.expectedPath, raw.paths)) verdict = 'invalid';
     else if (entry.kind === 'reference') verdict = 'reference';
     else if (entry.kind === 'info') verdict = 'info';
-    else if (entry.key === 'NFR6.18:all') {
+    else if (entry.key === 'NFR8.1:apps') {
+      verdict = judgeOverhead(med, medianOf(rawOf(results, 'NFR8.1:base')));
+    } else if (entry.key === 'NFR6.18:all') {
       verdict = judgeU5All(med, medianOf(rawOf(results, 'NFR6.18:first')));
     } else verdict = judgeAgainstTarget(med, entry.targetMs ?? Number.POSITIVE_INFINITY);
     return { entry, raw, median: med, verdict };

@@ -1,10 +1,14 @@
 import {
+  addApplicationViaUi,
   addBirthDateViaUi,
+  APPLICATION_STEPS,
   completeOnboarding,
+  MOM,
   MOM_BIRTH_DATE,
   expect,
   expectNoSeriousA11yIssues,
   MOM_TRIP,
+  openPersonDetail,
   openSection,
   prCard,
   saveTripInOpenDialog,
@@ -55,6 +59,26 @@ test.describe('accessibility', () => {
     const card = page.locator('[data-testid^="oas-card-"]').first();
     await expect(card.getByTestId('oas-counted-years')).toBeVisible();
     await expectNoSeriousA11yIssues(page, 'overview with the OAS card');
+  });
+
+  test('the applications section, its dialog and the overview card have no serious or critical axe issues', async ({
+    page,
+  }) => {
+    await completeOnboarding(page);
+    await openPersonDetail(page, MOM.nickname);
+    await addApplicationViaUi(page, APPLICATION_STEPS);
+    await expect(page.getByTestId('application-list-item')).toHaveCount(1);
+    await expectNoSeriousA11yIssues(page, 'applications section');
+
+    await page.getByTestId('application-add-button').click();
+    await expect(page.getByTestId('application-form-dialog')).toBeVisible();
+    await expectNoSeriousA11yIssues(page, 'application dialog');
+    await page.getByTestId('application-form-cancel-button').click();
+    await expect(page.getByTestId('application-form-dialog')).toBeHidden();
+
+    await openSection(page, 'overview');
+    await expect(page.getByTestId('application-card-row')).toHaveCount(1);
+    await expectNoSeriousA11yIssues(page, 'overview with the application card');
   });
 
   test('the Chinese interface in dark theme has no serious or critical axe issues', async ({

@@ -5,7 +5,7 @@ import type { PlannerPath } from './judge';
  * 第 1 节表里的 25 个编号（NFR6.24 和 NFR6.32 合并为一行）拆成下面的条目；
  * 一个编号有两个目标时（NFR6.10、NFR6.18、NFR6.20、NFR6.29）各占一条。
  */
-export type Group = 'single' | 'trips5' | 'family' | 'plan' | 'import' | 'check';
+export type Group = 'single' | 'trips5' | 'family' | 'plan' | 'import' | 'check' | 'apps';
 
 export type EntryKind =
   /** 用中位数和目标比。 */
@@ -38,6 +38,9 @@ const TRIPS5 = '出行页基准（5 人，共 1,500 条参与记录）';
 const FAMILY = '家庭基准（20 人，每人 1,000 次出行，每人 20 个证件）';
 const PLAN = '计划基准（家庭基准加 200 条计划，每条 20 人）';
 const IMPORT = '导入基准（20 人，每人 1,000 次出行，加 5,000 行 CSV）';
+const FAMILY_BASE = '家庭基准（20 人，没有申请）';
+const FAMILY_APPS = '家庭基准加申请（20 人，每人 3 个申请、每个 8 步）';
+const APPS_LIMIT = '申请上限（1 人，50 个申请，每个 40 步）';
 
 function entry(
   id: string,
@@ -258,6 +261,26 @@ export const CATALOG: ReadonlyArray<CatalogEntry> = [
     '少于 4 秒',
     4000,
   ),
+  entry(
+    'NFR8.1',
+    'base',
+    'apps',
+    FAMILY_BASE,
+    '申请对比：没有申请时打开总览到全部结果出现（同一次运行的基线）',
+    '基线，不判定',
+    null,
+    'info',
+  ),
+  entry(
+    'NFR8.1',
+    'apps',
+    'apps',
+    FAMILY_APPS,
+    '申请对比：有申请时打开总览到全部结果出现',
+    '不超过基线的 1.2 倍，且多出不超过 150 ms',
+    null,
+  ),
+  entry('NFR8.2', '', 'apps', APPS_LIMIT, '打开人员详情到 50 个申请都出现', '少于 1 秒', 1000),
   entry('NFR6.25', '', 'single', SINGLE, '日历换月到网格更新', '少于 200 ms', 200),
   entry(
     'NFR6.26',

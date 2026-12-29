@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateSchema, type Id, type IsoDate, type Issue } from './common';
 import {
+  ApplicationKindSchema,
+  ApplicationStatusSchema,
   type AssumptionCode,
   CertaintySchema,
   CountryCodeSchema,
@@ -85,6 +87,30 @@ export const DocumentInputSchema = z.object({
 });
 export type DocumentInput = z.infer<typeof DocumentInputSchema>;
 
+/**
+ * 申请的写入输入。steps 的顺序就是加入顺序：校验通过后 position 按下标写入，
+ * 调用方传来的 position 不采用。新增时没有 id、createdAt、updatedAt（存储层写入）。
+ */
+export const ApplicationStepInputSchema = z.object({
+  presetKey: z.string().optional(),
+  customName: z.string().optional(),
+  date: z.string(),
+  position: z.number().optional(),
+});
+export type ApplicationStepInput = z.infer<typeof ApplicationStepInputSchema>;
+
+export const ApplicationInputSchema = z.object({
+  id: IdSchema.optional(),
+  profileId: IdSchema,
+  kind: ApplicationKindSchema,
+  otherName: z.string().optional(),
+  status: ApplicationStatusSchema,
+  endDate: z.string().nullable().optional(),
+  steps: z.array(ApplicationStepInputSchema),
+  notes: z.string().optional(),
+});
+export type ApplicationInput = z.infer<typeof ApplicationInputSchema>;
+
 export const SPECIAL_RECORD_KINDS = ['rule-exception', 'exclusion-period', 'document'] as const;
 export type SpecialRecordKind = (typeof SPECIAL_RECORD_KINDS)[number];
 
@@ -95,6 +121,8 @@ export interface DeletePersonSummary {
   readonly ruleExceptions: number;
   readonly exclusionPeriods: number;
   readonly documents: number;
+  /** 第 5 版：此人的申请数（步骤跟着申请一起删除，不单独计数）。 */
+  readonly applications: number;
   readonly participations: number;
   readonly tripsRemoved: number;
   /** U5：此人的计划参与记录数，和因此被删除的空计划数。 */

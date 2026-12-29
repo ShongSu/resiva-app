@@ -15,7 +15,7 @@ import { checkBackupSync, dataToTables } from '../src';
 import { setupStorage } from './helpers';
 
 /**
- * 往返契约（规格 T2，PRD T-21）：导出 → 重置 → 恢复之后，13 张表逐行等于导出的 `payload.data`，
+ * 往返契约（规格 T2，PRD T-21）：导出 → 重置 → 恢复之后，14 张表逐行等于导出的 `payload.data`，
  * 每个人在 2026-06-01 的永久居民和入籍结果与导出前完全相等。
  */
 
@@ -53,7 +53,7 @@ async function seeded(): Promise<Storage> {
 }
 
 describe('备份往返契约（T2）', () => {
-  it('导出、重置、恢复：13 张表逐行等于导出的 payload.data', async () => {
+  it('导出、重置、恢复：14 张表逐行等于导出的 payload.data', async () => {
     const storage = await seeded();
     const exported = await storage.dataTransaction.exportBackup();
     if (!exported.ok) throw new Error('export failed');
@@ -163,5 +163,87 @@ describe('备份往返契约（T2）', () => {
     expect(restored.ok).toBe(true);
     expect(await readThirteen(storage)).toEqual(rowsBefore);
     expect(await resultsOf(storage)).toEqual(before);
+  });
+});
+
+describe('备份往返：申请（NFR2.2、NFR2.3）', () => {
+  it('两人带申请和步骤：导出、重置、恢复后每个字段一致', async () => {
+    const storage = await seeded();
+    const momPr = await storage.facts.saveApplication({
+      profileId: BACKUP_FAMILY_IDS.mom,
+      kind: 'pr',
+      status: 'in-progress',
+      steps: [
+        { presetKey: 'submitted', date: '2026-06-01' },
+        { presetKey: 'biometrics', date: '2026-07-01' },
+        { customName: 'Test follow-up', date: '2026-07-01' },
+      ],
+      notes: 'Test note',
+    });
+    const dadOther = await storage.facts.saveApplication({
+      profileId: BACKUP_FAMILY_IDS.dad,
+      kind: 'other',
+      otherName: 'Test sponsorship',
+      status: 'ended',
+      endDate: '2026-09-30',
+      steps: [{ customName: 'Test filed', date: '2026-03-01' }],
+    });
+    expect(momPr.ok && dadOther.ok).toBe(true);
+    const rowsBefore = await storage.db.applications.toArray();
+    expect(rowsBefore).toHaveLength(2);
+
+    const exported = await storage.dataTransaction.exportBackup();
+    if (!exported.ok) throw new Error('export failed');
+    expect(exported.value.droppedCount).toBe(0);
+    expect(exported.value.payload.data.applications).toHaveLength(2);
+    const checked = checkBackupSync(JSON.stringify(exported.value.payload));
+    if (!checked.ok) throw new Error('check failed');
+
+    await storage.dataTransaction.resetAll({ keepRestorePoint: false, language: 'en-CA' });
+    expect(await storage.db.applications.count()).toBe(0);
+    const restored = await storage.dataTransaction.replaceAll({
+      source: 'file',
+      payload: checked.payload,
+    });
+    expect(restored.ok).toBe(true);
+    expect(await storage.db.applications.toArray()).toEqual(rowsBefore);
+  });
+
+  it('第 4 版恢复点（没有申请表）升级后能预览和恢复，申请为空', async () => {
+    const storage = await seeded();
+    const id = '00000000-0000-4000-8000-0000000fe001';
+    const { applications: _none, ...v4Tables } = buildBackupFamily().tables;
+    const tables = {
+      ...v4Tables,
+      households: v4Tables.households.map((row) => ({ ...row, schemaVersion: 4 })),
+      settings: v4Tables.settings.map((row) => ({ ...row, schemaVersion: 4 })),
+    };
+    await storage.db.restorePoints.add({
+      id,
+      createdAt: '2026-06-01T00:00:00.000Z',
+      reason: 'before-restore',
+      counts: { people: 3, trips: 4, plannedTrips: 2 },
+      schemaVersion: 4,
+    });
+    await storage.db.restorePointData.add({ id, tables: tables as never });
+    // 当前库里有一条申请：恢复到第 4 版的点之后它应该没有了。
+    await storage.facts.saveApplication({
+      profileId: BACKUP_FAMILY_IDS.mom,
+      kind: 'citizenship',
+      status: 'in-progress',
+      steps: [],
+    });
+    expect(await storage.db.applications.count()).toBe(1);
+
+    const preview = await storage.dataTransaction.getRestorePoint(id);
+    expect(preview.ok).toBe(true);
+    if (!preview.ok) return;
+    expect(preview.value.tables.applications).toEqual([]);
+    expect((preview.value.tables.households[0] as { schemaVersion: number }).schemaVersion).toBe(5);
+
+    const restored = await storage.dataTransaction.replaceAll({ source: 'restorePoint', id });
+    expect(restored).toEqual({ ok: true, value: { people: 3, trips: 4, plannedTrips: 2 } });
+    expect(await storage.db.applications.count()).toBe(0);
+    expect((await storage.db.households.toArray())[0]?.schemaVersion).toBe(5);
   });
 });

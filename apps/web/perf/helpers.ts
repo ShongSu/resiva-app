@@ -428,6 +428,11 @@ export class Collector {
     return item;
   }
 
+  /** 这个键目前收集到的样本（毫秒）。 */
+  samples(key: string): number[] {
+    return [...(this.items.get(key)?.samples ?? [])];
+  }
+
   add(key: string, sample: number, path?: PlannerPath | null): void {
     const item = this.get(key);
     item.samples.push(sample);

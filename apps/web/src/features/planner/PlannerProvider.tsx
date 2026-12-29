@@ -153,7 +153,7 @@ export function PlannerProvider({
     () =>
       bus.subscribe((event) => {
         // 设置改动不影响规划（安全余量只影响界面建议）。
-        if (event.kind === 'settings') return;
+        if (event.kind === 'settings' || event.kind === 'application') return;
         setReloadTick((tick) => tick + 1);
       }),
     [bus],

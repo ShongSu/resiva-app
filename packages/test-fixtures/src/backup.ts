@@ -30,7 +30,7 @@ import { createSeededRandom } from './scale';
 
 export const BACKUP_FIXTURE_FORMAT = 'resiva-backup';
 /** 夹具生成时的当前数据格式版本。 */
-export const BACKUP_FIXTURE_SCHEMA_VERSION = 4;
+export const BACKUP_FIXTURE_SCHEMA_VERSION = 5;
 export const BACKUP_FIXTURE_EXPORTED_AT = '2026-06-01T12:00:00.000Z';
 export const BACKUP_FIXTURE_APP_VERSION = '0.6.0';
 export const BACKUP_FIXTURE_TODAY = '2026-06-01';
@@ -82,6 +82,7 @@ function payloadOf(tables: BackupTables): BackupPayload {
       plannedTrips: [...tables.plannedTrips],
       plannedParticipations: [...tables.plannedParticipations],
       settings,
+      applications: [...tables.applications],
     },
   };
 }
@@ -334,6 +335,7 @@ export function buildBackupFamily(): BackupFixture {
     plannedTrips,
     plannedParticipations,
     settings: [settings],
+    applications: [],
   };
   return { tables, payload: payloadOf(tables) };
 }
@@ -639,6 +641,7 @@ export function buildBackupScaleFixture(options: BackupScaleOptions = {}): Backu
         schemaVersion: BACKUP_FIXTURE_SCHEMA_VERSION,
       },
     ],
+    applications: [],
   };
   return { tables, payload: payloadOf(tables) };
 }
@@ -658,7 +661,7 @@ export function buildCorruptRow(table: BackupTableName): Record<string, unknown>
   };
 }
 
-/** 夹具认识的 13 张表名，顺序与备份契约相同。 */
+/** 夹具认识的 14 张表名，顺序与备份契约相同。 */
 export const BACKUP_FIXTURE_TABLES: ReadonlyArray<BackupTableName> = [
   'households',
   'people',
@@ -673,4 +676,5 @@ export const BACKUP_FIXTURE_TABLES: ReadonlyArray<BackupTableName> = [
   'plannedTrips',
   'plannedParticipations',
   'settings',
+  'applications',
 ];

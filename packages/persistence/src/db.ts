@@ -1,5 +1,6 @@
 import { Dexie, type EntityTable } from 'dexie';
 import type {
+  Application,
   CoveragePeriod,
   DocumentMetadata,
   ExclusionPeriod,
@@ -47,6 +48,8 @@ export class ResivaDb extends Dexie {
   declare scenarios: EntityTable<Scenario, 'id'>;
   declare plannedTrips: EntityTable<PlannedTrip, 'id'>;
   declare plannedParticipations: EntityTable<PlannedParticipation, 'id'>;
+  /** 第 5 版：申请（步骤内嵌在行里）。 */
+  declare applications: EntityTable<Application, 'id'>;
   /** U6：恢复点元数据（列表只读这张表）。 */
   declare restorePoints: EntityTable<RestorePointSummary, 'id'>;
   /** U6：恢复点内容（原样行），只在恢复或下载时读一条。 */

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   exceedsDeviationLimit,
   judgeAgainstTarget,
+  judgeOverhead,
   judgeU5All,
   median,
   paginationDecision,
@@ -32,6 +33,25 @@ describe('judgeAgainstTarget', () => {
 
   it('is unmeasured without a median', () => {
     expect(judgeAgainstTarget(null, 250)).toBe('unmeasured');
+  });
+});
+
+describe('judgeOverhead', () => {
+  it('passes within 1.2 times and 150 ms extra', () => {
+    expect(judgeOverhead(1200, 1000)).toBe('pass');
+    expect(judgeOverhead(100, 50)).toBe('pass');
+  });
+
+  it('fails over 1.2 times or over 150 ms extra', () => {
+    expect(judgeOverhead(1201, 1000)).toBe('fail');
+    expect(judgeOverhead(1160, 1000)).toBe('pass');
+    expect(judgeOverhead(2000, 1900)).toBe('pass');
+    expect(judgeOverhead(1300, 1100)).toBe('fail');
+  });
+
+  it('is unmeasured without both medians', () => {
+    expect(judgeOverhead(null, 100)).toBe('unmeasured');
+    expect(judgeOverhead(100, null)).toBe('unmeasured');
   });
 });
 

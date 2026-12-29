@@ -382,6 +382,7 @@ describe('永久删除（U2 存储）', () => {
       ruleExceptions: 1,
       exclusionPeriods: 1,
       documents: 1,
+      applications: 0,
       participations: 1,
       tripsRemoved: 1,
       plannedParticipations: 0,

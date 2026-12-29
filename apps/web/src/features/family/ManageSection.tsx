@@ -21,6 +21,7 @@ const SUMMARY_KEYS = [
   'ruleExceptions',
   'exclusionPeriods',
   'documents',
+  'applications',
   'participations',
 ] as const;
 

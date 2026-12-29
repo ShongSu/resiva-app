@@ -298,7 +298,7 @@ describe('download a restore point', () => {
     expect(downloads.revokeObjectURL).toHaveBeenCalledTimes(1);
     const payload = JSON.parse(await blobText(downloads.blobs[0] as Blob)) as BackupPayload;
     expect(payload.format).toBe('resiva-backup');
-    expect(payload.schemaVersion).toBe(4);
+    expect(payload.schemaVersion).toBe(5);
     expect(payload.data.people.map((person) => person.nickname)).toEqual(['Test Mom']);
     expect(downloads.downloads[0]?.download).toBe(
       `resiva-backup-${toLocalDate(payload.exportedAt)}.json`,
@@ -327,9 +327,9 @@ describe('download a restore point', () => {
     await user.click(screen.getByTestId('restore-point-download-button'));
     await screen.findByText('The restore point was handed to your browser to download.');
     const payload = JSON.parse(await blobText(downloads.blobs[0] as Blob)) as BackupPayload;
-    expect(payload.schemaVersion).toBe(4);
-    expect(payload.data.household.schemaVersion).toBe(4);
-    expect(payload.data.settings.schemaVersion).toBe(4);
+    expect(payload.schemaVersion).toBe(5);
+    expect(payload.data.household.schemaVersion).toBe(5);
+    expect(payload.data.settings.schemaVersion).toBe(5);
   });
 
   it('says how many unreadable records were left out of the file', async () => {

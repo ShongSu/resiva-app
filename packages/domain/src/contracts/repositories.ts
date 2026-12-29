@@ -1,5 +1,6 @@
 import type { Id, Result } from './common';
 import type {
+  Application,
   CoveragePeriod,
   DocumentMetadata,
   ExclusionPeriod,
@@ -12,6 +13,7 @@ import type {
   TripWithParticipations,
 } from './entities';
 import type {
+  ApplicationInput,
   CoveragePeriodInput,
   CreatePersonWithInitialFactsInput,
   DeletePersonSummary,
@@ -60,6 +62,14 @@ export interface HouseholdFactsRepository {
   saveExclusionPeriod(input: ExclusionPeriodInput): Promise<Result<ExclusionPeriod>>;
   saveDocument(input: DocumentInput): Promise<Result<DocumentMetadata>>;
   deleteSpecialRecord(kind: SpecialRecordKind, id: Id): Promise<Result<void>>;
+
+  /** 第 5 版：整个申请（含全部步骤）一次写入；冲突时返回错误，不写入。 */
+  saveApplication(input: ApplicationInput): Promise<Result<Application>>;
+  deleteApplication(id: Id): Promise<Result<void>>;
+  /** 只读，一次批量读取多人的申请。无法解析的行跳过并计数。 */
+  listApplicationsForProfiles(
+    profileIds: ReadonlyArray<Id>,
+  ): Promise<{ applications: Application[]; skipped: number }>;
 
   saveTrip(input: TripInput): Promise<Result<TripWithParticipations>>;
   /** U3：只读，不写入、不发通知；用与 applyTripChange 相同的计划和校验。 */

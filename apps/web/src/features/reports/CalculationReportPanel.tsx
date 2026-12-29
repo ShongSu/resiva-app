@@ -93,7 +93,7 @@ export function CalculationReportPanel() {
   React.useEffect(
     () =>
       services.bus.subscribe((event) => {
-        if (event.kind !== 'settings') setTick((n) => n + 1);
+        if (event.kind !== 'settings' && event.kind !== 'application') setTick((n) => n + 1);
       }),
     [services],
   );

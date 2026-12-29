@@ -26,7 +26,7 @@ describe('回滚：用版本 2 的表定义打开已升级到版本 3 的数据�
       ],
     });
     expect(planned.ok).toBe(true);
-    expect(storage.db.verno).toBe(4);
+    expect(storage.db.verno).toBe(5);
     storage.db.close();
 
     const old = await openDatabase({ name, migrations: [MIGRATION_V2], now: FIXED_NOW });
@@ -42,7 +42,7 @@ describe('回滚：用版本 2 的表定义打开已升级到版本 3 的数据�
     old.close();
 
     const again = await openDatabase({ name, now: FIXED_NOW });
-    expect(again.verno).toBe(4);
+    expect(again.verno).toBe(5);
     expect(await again.plannedTrips.count()).toBe(1);
     expect(await again.plannedParticipations.count()).toBe(1);
     expect(await again.scenarios.count()).toBe(1);

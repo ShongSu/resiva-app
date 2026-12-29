@@ -193,4 +193,20 @@ describe('CalculationProvider OAS cache', () => {
     expect(oasEngine.calls).toBe(1);
     expect(view.getPersonSnapshot).toHaveBeenCalledTimes(1);
   });
+
+  it('ignores application changes', async () => {
+    const view = setupOas();
+    await waitFor(() => expect(view.result.current.result).not.toBeNull());
+    act(() => {
+      view.bus.publish({
+        kind: 'application',
+        profileIds: [personId],
+        occurredAt: '2026-12-22T00:00:00.000Z',
+      });
+    });
+    view.rerender({ date: '2026-12-20' });
+    await waitFor(() => expect(view.result.current.computing).toBe(false));
+    expect(oasEngine.calls).toBe(1);
+    expect(view.getPersonSnapshot).toHaveBeenCalledTimes(1);
+  });
 });

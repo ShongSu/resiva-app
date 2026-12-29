@@ -235,7 +235,7 @@ describe('restore dialog: choosing a file (R2)', () => {
   it('T3 refuses a backup from a newer version and says to update the app', async () => {
     const services = await setup();
     await openDialog(services);
-    chooseBackupFile(backupFile({ ...familyPayload(), schemaVersion: 5 }));
+    chooseBackupFile(backupFile({ ...familyPayload(), schemaVersion: 6 }));
     expect(await screen.findByTestId('restore-reject-reason')).toHaveTextContent(
       'This backup comes from a newer version of Resiva. Update the app first.',
     );
@@ -670,7 +670,7 @@ describe('restore dialog: language, keyboard and accessibility', () => {
     const services = await setup();
     await openDialog(services, { language: 'zh-Hans' });
     expect(screen.getByTestId('restore-title')).toHaveTextContent('从备份恢复');
-    chooseBackupFile(backupFile({ ...familyPayload(), schemaVersion: 5 }));
+    chooseBackupFile(backupFile({ ...familyPayload(), schemaVersion: 6 }));
     await screen.findByTestId('restore-rejected');
     chooseBackupFile(backupFile(overlappingPayload()));
     await screen.findByTestId('restore-preview');

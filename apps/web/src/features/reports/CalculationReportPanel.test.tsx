@@ -466,6 +466,21 @@ describe('calculation report: the choices', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(spy).not.toHaveBeenCalled();
   });
+
+  it('does not calculate again after an application change', async () => {
+    const { services } = await setup(COMPLETE);
+    await openReport(services);
+    const spy = vi.spyOn(services.facts, 'listTrips');
+    await act(async () => {
+      services.bus.publish({
+        kind: 'application',
+        profileIds: [],
+        occurredAt: '2026-12-22T00:00:00.000Z',
+      });
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(spy).not.toHaveBeenCalled();
+  });
 });
 
 describe('calculation report: printing', () => {

@@ -52,6 +52,10 @@ export const ISSUE_CODES = [
   'DUPLICATE',
   /** U3：预览之后这次出行已被改动。 */
   'STALE',
+  /** 第 5 版：同人同类型已有一个进行中的申请（conflictingId 指向它）。 */
+  'APPLICATION_CONFLICT',
+  /** 第 5 版：申请或步骤数量超过上限（每人 50 个申请、每个申请 40 步）。 */
+  'TOO_MANY',
 ] as const;
 
 export type IssueCode = (typeof ISSUE_CODES)[number];

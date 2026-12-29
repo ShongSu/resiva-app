@@ -1,4 +1,5 @@
 import {
+  APPLICATION_MAX_PER_PERSON,
   BACKUP_FORMAT,
   BACKUP_MAX_FILE_BYTES,
   BACKUP_MAX_PLANNED_TRIPS,
@@ -23,6 +24,7 @@ import {
 } from '@resiva/domain';
 import { MIN_BACKUP_SCHEMA_VERSION, migrateTables } from '../migrations/backup';
 import { SCHEMA_VERSION } from '../migrations';
+import { applicationPresetsValid } from './applicationRows';
 import { dataToTables, tablesToData } from './shape';
 
 /**
@@ -132,7 +134,11 @@ const DATA_KEYS = [
   ['plannedTrips', 'plannedTrips'],
   ['plannedParticipations', 'plannedParticipations'],
   ['settings', 'settings'],
+  ['applications', 'applications'],
 ] as const satisfies ReadonlyArray<readonly [string, BackupTableName]>;
+
+/** 版本 2 到 4 的备份还没有申请表（第 5 版才加）。 */
+const ADDED_IN_V5: ReadonlySet<string> = new Set(['applications']);
 
 /** 版本 2 的备份还没有这三张表（U5 才加）。 */
 const ADDED_IN_V3: ReadonlySet<string> = new Set([
@@ -156,7 +162,9 @@ export function prepareBackup(file: BackupFile): PreparedBackup {
   const known = new Set<string>(DATA_KEYS.map(([key]) => key));
   for (const [key, table] of DATA_KEYS) {
     const present = Object.prototype.hasOwnProperty.call(data, key);
-    const optional = file.schemaVersion < 3 && ADDED_IN_V3.has(key);
+    const optional =
+      (file.schemaVersion < 3 && ADDED_IN_V3.has(key)) ||
+      (file.schemaVersion < 5 && ADDED_IN_V5.has(key));
     if (!present) {
       if (!optional) problems.add(table, 0, '*', 'INVALID');
       continue;
@@ -193,6 +201,10 @@ function firstProblem(error: {
   if (issue === undefined) return { field: '*', code: 'INVALID' };
   if (issue.code === 'unrecognized_keys') return { field: '*', code: 'EXTRA_FIELD' };
   const head = issue.path[0];
+  // 申请的步骤超过 40 步：报告为超出上限，而不是一般的格式错误。
+  if (issue.code === 'too_big' && head === 'steps' && issue.path.length === 1) {
+    return { field: 'steps', code: 'LIMIT_EXCEEDED' };
+  }
   return { field: typeof head === 'string' ? head : '*', code: 'INVALID' };
 }
 
@@ -226,6 +238,14 @@ export function validateRows(
       tableIndex += 1;
       rowIndex = 0;
     }
+  }
+  // 预算用完时游标可能停在后面的空表前：越过它们，空表不占步数，最后一张表为空也一样。
+  while (
+    tableIndex < BACKUP_TABLE_NAMES.length &&
+    rowIndex >= tables[BACKUP_TABLE_NAMES[tableIndex] as BackupTableName].length
+  ) {
+    tableIndex += 1;
+    rowIndex = 0;
   }
   return {
     table: tableIndex,
@@ -307,6 +327,19 @@ export function checkRelations(tables: BackupTables, state: ValidationState): Va
   if (tables.plannedTrips.length > BACKUP_MAX_PLANNED_TRIPS) {
     problems.add('plannedTrips', BACKUP_MAX_PLANNED_TRIPS, '*', 'LIMIT_EXCEEDED');
   }
+
+  // 申请：id 不重复，指向存在的人，预设标识属于类型，每人不超过 50 个（每个申请的 40 步在逐行校验里查）。
+  ids('applications', tables.applications);
+  refs('applications', tables.applications, 'profileId', people);
+  const perPerson = new Map<Id, number>();
+  tables.applications.forEach((row, index) => {
+    if (!applicationPresetsValid(row)) problems.add('applications', index, 'steps', 'INVALID');
+    const count = (perPerson.get(row.profileId) ?? 0) + 1;
+    perPerson.set(row.profileId, count);
+    if (count === APPLICATION_MAX_PER_PERSON + 1) {
+      problems.add('applications', index, 'profileId', 'LIMIT_EXCEEDED');
+    }
+  });
 
   return {
     table: state.table,

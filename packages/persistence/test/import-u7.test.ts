@@ -394,14 +394,14 @@ describe('U7 存储：只新增，入口校验', () => {
     expect(storage.events).toHaveLength(0);
   });
 
-  it('数据库是 15 张表（13 张数据表加两张恢复点表）、数据格式版本是 4', async () => {
+  it('数据库是 16 张表（14 张数据表加两张恢复点表）、数据格式版本是 5', async () => {
     const storage = await setupStorage();
     const { groups } = await setupT2(storage);
     await storage.dataTransaction.importTrips(groups);
-    expect(SCHEMA_VERSION).toBe(4);
-    expect(storage.db.verno).toBe(4);
-    expect(storage.db.tables).toHaveLength(15);
-    expect([...storage.db.backendDB().objectStoreNames]).toHaveLength(15);
+    expect(SCHEMA_VERSION).toBe(5);
+    expect(storage.db.verno).toBe(5);
+    expect(storage.db.tables).toHaveLength(16);
+    expect([...storage.db.backendDB().objectStoreNames]).toHaveLength(16);
   });
 });
 

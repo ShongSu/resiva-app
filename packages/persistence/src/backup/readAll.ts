@@ -2,12 +2,12 @@ import { BACKUP_TABLE_NAMES, type BackupTableName, type RawBackupTables } from '
 import type { Table } from 'dexie';
 import type { ResivaDb } from '../db';
 
-/** 13 张数据表，按备份契约的顺序。 */
+/** 14 张数据表，按备份契约的顺序。 */
 export function dataTables(db: ResivaDb): ReadonlyArray<Table> {
   return BACKUP_TABLE_NAMES.map((name) => db.table(name));
 }
 
-/** 事务要覆盖的全部表：13 张数据表加两张恢复点表。 */
+/** 事务要覆盖的全部表：14 张数据表加两张恢复点表。 */
 export function allTables(db: ResivaDb): Table[] {
   return [...dataTables(db), db.restorePoints, db.restorePointData];
 }

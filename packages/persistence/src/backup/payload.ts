@@ -12,6 +12,7 @@ import {
 import type { z } from 'zod';
 import { SCHEMA_VERSION } from '../migrations';
 import { defaultSettings, normalizeSettingsRow } from '../settingsRepository';
+import { applicationPresetsValid } from './applicationRows';
 import { tablesToData } from './shape';
 
 /**
@@ -104,6 +105,11 @@ export function toBackupPayload(raw: RawBackupTables, options: PayloadOptions): 
       peopleIds.has(row.profileId),
   );
 
+  // 5b 申请：属于留下的人，预设标识属于申请的类型（与恢复检查一致，否则导出自检会失败）。
+  const applications = valid('applications', raw.applications).filter(
+    (row) => peopleIds.has(row.profileId) && applicationPresetsValid(row),
+  );
+
   // 6 settings：先修复可以安全修复的坏值；修复后仍不合法或没有行时用默认值。
   const normalized = BACKUP_ROW_SCHEMAS.settings.safeParse(normalizeSettingsRow(raw.settings[0]));
   const base: LocalSettings = normalized.success ? normalized.data : defaultSettings();
@@ -127,6 +133,7 @@ export function toBackupPayload(raw: RawBackupTables, options: PayloadOptions): 
     plannedTrips,
     plannedParticipations,
     settings: [settings],
+    applications,
   };
 
   let droppedCount = 0;

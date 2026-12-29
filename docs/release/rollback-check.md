@@ -11,6 +11,7 @@
 - 升级失败不改生产代码：用 `page.addInitScript` 包装 `IDBDatabase.prototype.createObjectStore`，名称为 `restorePoints` 时抛出错误。
 - 核对的是数据格式的回滚，不是 Service Worker 的更新过程。线上回滚时，用户要等新的 Service Worker 生效后才拿到旧构建；U1 的 `registerType: 'prompt'` 行为不变，本核对不覆盖这一点。
 - 每次换构建用一个新页面打开首页（不是在旧页面上刷新），旧页面先关掉，这样旧构建的数据库连接不会挡住新构建的升级。
+- 数据格式升到第 5 版（申请表）之后，回滚检查脚本（`apps/web/perf/rollback.spec.ts`）里写死的版本号（当前构建为版本 4、对照旧构建为版本 3 和 2）需要更新，才能再运行本核对；它不在 CI 里，下次发布前回滚检查时更新。
 
 ## 构建
 

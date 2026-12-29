@@ -1,7 +1,7 @@
 import type { BackupData, BackupTables, RawBackupTables } from '@resiva/domain';
 
 /**
- * 备份文件的 `data`（`household`、`settings` 是单个对象）与表形状（13 个键，每个是行数组）互相转换。
+ * 备份文件的 `data`（`household`、`settings` 是单个对象）与表形状（14 个键，每个是行数组）互相转换。
  * 迁移和检查都作用在表形状上，所以备份文件和恢复点共用一套函数（performance-design 第 3 节）。
  */
 
@@ -33,6 +33,7 @@ export function dataToTables(data: Record<string, unknown>): RawBackupTables {
     plannedTrips: rowsOf(data['plannedTrips']),
     plannedParticipations: rowsOf(data['plannedParticipations']),
     settings: singleRow(data['settings']),
+    applications: rowsOf(data['applications']),
   };
 }
 
@@ -57,5 +58,6 @@ export function tablesToData(tables: BackupTables): BackupData {
     plannedTrips: [...tables.plannedTrips],
     plannedParticipations: [...tables.plannedParticipations],
     settings,
+    applications: [...tables.applications],
   };
 }
