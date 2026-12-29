@@ -1,0 +1,10 @@
+// Cloudflare Worker 配置：只托管 `npm run build` 生成的静态文件，没有服务器端代码。
+{
+  "name": "resiva",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./apps/web/dist",
+    // 应用用 BrowserRouter：找不到的路径交给 index.html，刷新子页面不会 404。
+    "not_found_handling": "single-page-application",
+  },
+}
