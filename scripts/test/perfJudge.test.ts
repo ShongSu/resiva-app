@@ -38,14 +38,21 @@ describe('judgeAgainstTarget', () => {
 
 describe('judgeOverhead', () => {
   it('passes within 1.2 times and 150 ms extra', () => {
-    expect(judgeOverhead(1200, 1000)).toBe('pass');
-    expect(judgeOverhead(100, 50)).toBe('pass');
+    // 正好 1.2 倍，多 100 ms。
+    expect(judgeOverhead(600, 500)).toBe('pass');
+    // 正好多 150 ms，1.15 倍。
+    expect(judgeOverhead(1150, 1000)).toBe('pass');
+    // 1.05 倍，多 100 ms。
+    expect(judgeOverhead(2000, 1900)).toBe('pass');
   });
 
   it('fails over 1.2 times or over 150 ms extra', () => {
+    // 超过 1.2 倍（多出的部分在 150 ms 以内）。
+    expect(judgeOverhead(100, 50)).toBe('fail');
+    // 1.2 倍以内，但多 160 ms。
+    expect(judgeOverhead(1160, 1000)).toBe('fail');
+    // 两个条件都不满足。
     expect(judgeOverhead(1201, 1000)).toBe('fail');
-    expect(judgeOverhead(1160, 1000)).toBe('pass');
-    expect(judgeOverhead(2000, 1900)).toBe('pass');
     expect(judgeOverhead(1300, 1100)).toBe('fail');
   });
 
